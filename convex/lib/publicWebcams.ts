@@ -169,26 +169,45 @@ const SEED: CamSeed[] = [
   },
 ];
 
+function toPublicCam(
+  c: CamSeed,
+  origin: { latitude: number; longitude: number },
+): PublicCam {
+  return {
+    id: c.id,
+    name: c.name,
+    operator: c.operator,
+    latitude: c.latitude,
+    longitude: c.longitude,
+    distanceKm: haversineKm(origin, c),
+    pageUrl: c.pageUrl,
+    stillUrl: c.stillUrl ?? null,
+    note: c.note,
+  };
+}
+
 export function nearbyCuratedWebcams(
   origin: { latitude: number; longitude: number },
   radiusKm = 50,
 ): PublicCam[] {
   const out: PublicCam[] = [];
   for (const c of SEED) {
-    const distanceKm = haversineKm(origin, c);
-    if (distanceKm > radiusKm) continue;
-    out.push({
-      id: c.id,
-      name: c.name,
-      operator: c.operator,
-      latitude: c.latitude,
-      longitude: c.longitude,
-      distanceKm,
-      pageUrl: c.pageUrl,
-      stillUrl: c.stillUrl ?? null,
-      note: c.note,
-    });
+    const cam = toPublicCam(c, origin);
+    if (cam.distanceKm > radiusKm) continue;
+    out.push(cam);
   }
   out.sort((a, b) => a.distanceKm - b.distanceKm);
   return out.slice(0, 8);
+}
+
+/** All curated public listings for the live map layer. */
+export function allCuratedWebcams(
+  origin: { latitude: number; longitude: number } = {
+    latitude: 0,
+    longitude: 0,
+  },
+): PublicCam[] {
+  return SEED.map((c) => toPublicCam(c, origin)).sort(
+    (a, b) => a.distanceKm - b.distanceKm,
+  );
 }

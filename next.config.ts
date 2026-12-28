@@ -43,6 +43,8 @@ const securityHeaders = [
         "https://server.arcgisonline.com",
         "https://services.arcgisonline.com",
         "https://*.arcgisonline.com",
+        "https://wayback.maptiles.arcgis.com",
+        "https://*.maptiles.arcgis.com",
       ].join(" "),
       "font-src 'self' data:",
       [
@@ -59,6 +61,9 @@ const securityHeaders = [
         "https://server.arcgisonline.com",
         "https://services.arcgisonline.com",
         "https://*.arcgisonline.com",
+        "https://wayback.maptiles.arcgis.com",
+        "https://*.maptiles.arcgis.com",
+        "https://s3-us-west-2.amazonaws.com",
         // Operator IP / coarse geo for satellite-link status
         "https://api.ipify.org",
         "https://ipapi.co",

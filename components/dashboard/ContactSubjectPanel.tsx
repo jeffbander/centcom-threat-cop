@@ -102,6 +102,8 @@ export function ContactSubjectPanel() {
               ? "LAUNCH"
               : selectedContact.kind === "acled"
                 ? "ACLED"
+              : selectedContact.kind === "webcam"
+                ? "CAM"
               : "Satellite";
 
   return (

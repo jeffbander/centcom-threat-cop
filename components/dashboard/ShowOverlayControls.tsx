@@ -17,6 +17,7 @@ export type OverlayToggles = {
   milHud: boolean;
   xOsint: boolean;
   osintInfra: boolean;
+  webcams: boolean;
 };
 
 export type LayerChip = {
@@ -79,6 +80,7 @@ export function ShowOverlayControls({
     { key: "satellites", label: "SGP4 sats" },
     { key: "adsb", label: "ADS-B MIL" },
     { key: "ais", label: "AIS vessels" },
+    { key: "webcams", label: "Public cams" },
     { key: "quakes", label: "USGS quakes" },
     { key: "launches", label: "Launches" },
     { key: "acled", label: "ACLED" },
@@ -134,7 +136,7 @@ export function ShowOverlayControls({
         </label>
       ))}
       <span className="text-[var(--text-faint)] ml-auto max-w-lg text-right text-[10px] font-mono">
-        FIRMS · SGP4 · ADS-B mil · AIS · USGS · launches
+        FIRMS · SGP4 · ADS-B mil · AIS · public cams · USGS · launches
       </span>
     </div>
   );

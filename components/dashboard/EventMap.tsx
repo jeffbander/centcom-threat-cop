@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -33,6 +33,9 @@ import {
 } from "@/lib/sgp4";
 import type { LiveSatellite } from "./LeafletMapCanvas";
 import { TrackBoard } from "./TrackBoard";
+import { OsintToolsPanel } from "./OsintToolsPanel";
+import type { MapPublicCam } from "@/lib/publicCameras";
+import { allCuratedWebcams } from "@/convex/lib/publicWebcams";
 
 const LeafletMapCanvas = dynamic(() => import("./LeafletMapCanvas"), {
   ssr: false,
@@ -57,6 +60,7 @@ export function EventMap({
   showAis = true,
   showLaunches = true,
   showAcled = true,
+  showWebcams = true,
 }: {
   showSatellites?: boolean;
   showAois?: boolean;
@@ -67,6 +71,7 @@ export function EventMap({
   showAis?: boolean;
   showLaunches?: boolean;
   showAcled?: boolean;
+  showWebcams?: boolean;
 }) {
   const {
     filters,
@@ -77,6 +82,9 @@ export function EventMap({
     preferredView,
     mapFocus,
     contactTrack,
+    setAnalysisPlace,
+    shadowOverlay,
+    waybackTileUrl,
   } = useDashboard();
   const events = useQuery(api.events.list, {
     categories: filters.categories,
@@ -87,6 +95,49 @@ export function EventMap({
     search: filters.search || undefined,
   });
   const track = useMutation(api.analytics.track);
+  const loadCameras = useAction(api.inspect.publicCameras);
+  const [webcamContacts, setWebcamContacts] = useState<MapPublicCam[]>(() =>
+    allCuratedWebcams(),
+  );
+  const [webcamNote, setWebcamNote] = useState(
+    "Curated public cameras. Zoom in to load OSM listings.",
+  );
+  const [webcamError, setWebcamError] = useState("");
+  const viewportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onViewport = useCallback(
+    (view: {
+      south: number;
+      west: number;
+      north: number;
+      east: number;
+      zoom: number;
+    }) => {
+      if (!showWebcams) return;
+      if (viewportTimer.current) clearTimeout(viewportTimer.current);
+      viewportTimer.current = setTimeout(() => {
+        void loadCameras(view)
+          .then((res) => {
+            if (!res.keepPrevious) setWebcamContacts(res.cameras);
+            setWebcamNote(res.note);
+            setWebcamError(res.errorSummary ?? "");
+          })
+          .catch(() => {
+            setWebcamError("Public camera lookup failed");
+          });
+      }, 450);
+    },
+    [loadCameras, showWebcams],
+  );
+  const onPlaceClick = useCallback(
+    (latitude: number, longitude: number) => {
+      setAnalysisPlace({
+        latitude,
+        longitude,
+        label: "Map place",
+      });
+    },
+    [setAnalysisPlace],
+  );
   const [showList, setShowList] = useState(false);
   const [satNow, setSatNow] = useState(() => Date.now());
   const [snapNow, setSnapNow] = useState(() => Date.now());
@@ -387,6 +438,11 @@ export function EventMap({
               ACLED {acledSnap?.status ?? "…"} {acledContacts.length}
             </span>
           )}
+          {showWebcams && (
+            <span className="text-[#67e8f9] font-mono text-[10px] uppercase">
+              CAMS {webcamContacts.length}
+            </span>
+          )}
           {showOsintInfra && (
             <span className="text-[var(--ok)] font-mono text-[10px] uppercase">
               OSINT infra
@@ -429,6 +485,16 @@ export function EventMap({
           selectedId={selectedContact?.id ?? null}
           onSelect={setSelectedContact}
         />
+        <OsintToolsPanel />
+        {showWebcams && webcamError ? (
+          <div className="gsm-cam-status text-[10px] text-[var(--critical)]">
+            {webcamError}
+          </div>
+        ) : showWebcams ? (
+          <div className="gsm-cam-status text-[10px] text-[var(--text-faint)]">
+            {webcamNote}
+          </div>
+        ) : null}
         <div
           ref={cursorReadout}
           className="gsm-cursor-readout"
@@ -457,6 +523,7 @@ export function EventMap({
               showAis={showAis}
               showLaunches={showLaunches}
               showAcled={showAcled}
+              showWebcams={showWebcams}
               firmsDetections={firmsDetections}
               liveSatellites={liveSatellites}
               adsbContacts={adsbContacts}
@@ -464,12 +531,17 @@ export function EventMap({
               aisContacts={aisContacts}
               launchContacts={launchContacts}
               acledContacts={acledContacts}
+              webcamContacts={webcamContacts}
               firmsHighlightIds={firmsHighlightIds}
               selectedContact={selectedContact}
               onSelectContact={setSelectedContact}
               mapFocus={mapFocus}
               cursorReadout={cursorReadout}
               contactTrack={contactTrack}
+              waybackTileUrl={waybackTileUrl}
+              shadowOverlay={shadowOverlay}
+              onPlaceClick={onPlaceClick}
+              onViewport={onViewport}
               firmsProvenance={
                 firmsSnap?.provenance ??
                 "NASA FIRMS VIIRS 24h"
