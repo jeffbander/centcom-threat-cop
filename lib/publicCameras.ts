@@ -1,4 +1,7 @@
-/** Merge and cap public camera listings for the COP map. Not CCTV. */
+/**
+ * Merge and cap public camera listings for the COP map.
+ * OpenStreetMap public webcams plus curated official pages. Not CCTV.
+ */
 
 export type MapPublicCam = {
   id: string;
@@ -52,6 +55,43 @@ export function mergePublicCameras(
   return [...byId.values()]
     .sort((a, b) => a.distanceKm - b.distanceKm || a.name.localeCompare(b.name))
     .slice(0, cap);
+}
+
+export const PUBLIC_WEBCAM_OVERPASS_URLS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.openstreetmap.fr/api/interpreter",
+] as const;
+
+function fixedCoord(value: number): string | null {
+  if (!Number.isFinite(value)) return null;
+  return value.toFixed(6);
+}
+
+/** Public webcam tags only. surveillance=webcam is a published webcam, not a traffic camera. */
+export function publicWebcamBboxQuery(
+  south: number,
+  west: number,
+  north: number,
+  east: number,
+): string | null {
+  const s = fixedCoord(south);
+  const w = fixedCoord(west);
+  const n = fixedCoord(north);
+  const e = fixedCoord(east);
+  if (!s || !w || !n || !e) return null;
+  const box = `${s},${w},${n},${e}`;
+  return `[out:json][timeout:18];(nwr["tourism"="webcam"](${box});nwr["surveillance"="webcam"](${box});nwr["information"="webcam"](${box}););out center tags 60;`;
+}
+
+export function publicWebcamAroundQuery(
+  latitude: number,
+  longitude: number,
+): string | null {
+  const lat = fixedCoord(latitude);
+  const lon = fixedCoord(longitude);
+  if (!lat || !lon) return null;
+  const around = `around:50000,${lat},${lon}`;
+  return `[out:json][timeout:12];(nwr["tourism"="webcam"](${around});nwr["surveillance"="webcam"](${around});nwr["information"="webcam"](${around}););out center tags 12;`;
 }
 
 export function camerasInBbox(

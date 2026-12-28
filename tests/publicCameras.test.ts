@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { loadViewportPublicCameras } from "@/lib/publicCameraLoad";
 import {
   bboxTooLarge,
   camerasInBbox,
   mergePublicCameras,
+  publicWebcamBboxQuery,
   type MapPublicCam,
 } from "@/lib/publicCameras";
 import { parseWindyWebcams, windyBboxQuery } from "@/convex/lib/windyWebcams";
@@ -77,6 +79,73 @@ describe("viewport webcam parsers", () => {
     );
     expect(cams).toHaveLength(1);
     expect(cams[0].pageUrl).toBe("https://example.com/shibuya");
+  });
+
+  it("asks Overpass only for public webcam tags", () => {
+    const query = publicWebcamBboxQuery(35.6, 139.6, 35.8, 139.8);
+    expect(query).toContain('nwr["tourism"="webcam"]');
+    expect(query).toContain('nwr["surveillance"="webcam"]');
+    expect(query).toContain('nwr["information"="webcam"]');
+    expect(query?.toLowerCase()).not.toContain("argos");
+    expect(query).not.toContain("wayback");
+  });
+
+  it("loads viewport cameras without the Wayback catalog", async () => {
+    const urls: string[] = [];
+    const zoomedOut = await loadViewportPublicCameras(
+      { south: -20, west: 10, north: 50, east: 80, zoom: 3 },
+      async (input) => {
+        urls.push(String(input));
+        return new Response("{}", { status: 500 });
+      },
+    );
+    expect(urls).toEqual([]);
+    expect(zoomedOut.osmStatus).toBe("SKIPPED");
+    expect(zoomedOut.cameras.length).toBeGreaterThan(5);
+    expect(zoomedOut.errorSummary ?? "").not.toMatch(/wayback/i);
+
+    const loaded = await loadViewportPublicCameras(
+      { south: 40.7, west: -74.02, north: 40.78, east: -73.96, zoom: 13 },
+      async (input) => {
+        urls.push(String(input));
+        expect(String(input).toLowerCase()).not.toContain("wayback");
+        expect(String(input).toLowerCase()).not.toContain("argos");
+        return new Response(
+          JSON.stringify({
+            elements: [
+              {
+                id: 42,
+                lat: 40.756,
+                lon: -73.986,
+                tags: {
+                  name: "Times Square North View",
+                  surveillance: "webcam",
+                  website: "https://www.earthcam.com/cams/newyork/timessquare/",
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      },
+    );
+    expect(loaded.osmStatus).toBe("LIVE");
+    expect(loaded.cameras.some((c) => c.id === "osm:42")).toBe(true);
+    expect(loaded.errorSummary).toBeUndefined();
+    expect(urls[0]).toContain("overpass-api.de");
+  });
+
+  it("keeps curated cameras when Overpass fails", async () => {
+    const result = await loadViewportPublicCameras(
+      { south: 40.7, west: -74.02, north: 40.78, east: -73.96, zoom: 13 },
+      async () => {
+        throw new Error("network");
+      },
+    );
+    expect(result.osmStatus).toBe("UNAVAILABLE");
+    expect(result.errorSummary).toBe("OSM Overpass unavailable");
+    expect(result.cameras.length).toBeGreaterThan(5);
+    expect(result.errorSummary).not.toMatch(/wayback/i);
   });
 
   it("parses Windy v3 listings and builds a bbox query", () => {

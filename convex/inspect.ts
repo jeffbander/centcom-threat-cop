@@ -15,10 +15,11 @@ import {
   bboxTooLarge,
   mergePublicCameras,
   PUBLIC_CAM_MAP_CAP,
+  publicWebcamAroundQuery,
+  publicWebcamBboxQuery,
 } from "../lib/publicCameras";
 import {
-  parseWaybackConfig,
-  WAYBACK_CONFIG_URL,
+  fetchWaybackCatalog,
   type WaybackRelease,
 } from "../lib/wayback";
 
@@ -89,7 +90,8 @@ async function liveOsmWebcams(
   lat: number,
   lon: number,
 ): Promise<PublicCam[]> {
-  const q = `[out:json][timeout:12];(nwr["tourism"="webcam"](around:50000,${lat},${lon}););out center tags 12;`;
+  const q = publicWebcamAroundQuery(lat, lon);
+  if (!q) return [];
   const res = await fetchOverpass(q, 14_000);
   if (!res.ok) return [];
   try {
@@ -109,7 +111,8 @@ async function liveOsmWebcamsBbox(opts: {
   east: number;
   origin: { latitude: number; longitude: number };
 }): Promise<{ cams: PublicCam[]; error?: string }> {
-  const q = `[out:json][timeout:18];(nwr["tourism"="webcam"](${opts.south},${opts.west},${opts.north},${opts.east}););out center tags 60;`;
+  const q = publicWebcamBboxQuery(opts.south, opts.west, opts.north, opts.east);
+  if (!q) return { cams: [], error: "Public camera viewport is invalid" };
   const res = await fetchOverpass(q, 20_000);
   if (!res.ok) return { cams: [], error: "OSM Overpass unavailable" };
   try {
@@ -256,7 +259,7 @@ export const contact = action({
       cameras,
       trackProvenance,
       cameraNote:
-        "Public webcams only (OSM tourism=webcam, NPS, USGS, NOAA). Not a CCTV tap.",
+        "Public webcams only (OSM public webcam tags, NPS, USGS, NOAA). Not a CCTV tap.",
     };
   },
 });
@@ -306,7 +309,7 @@ export const publicCameras = action({
         windyStatus: (process.env.WINDY_WEBCAMS_API_KEY ?? "").trim()
           ? "SKIPPED"
           : "KEY_REQUIRED",
-        note: "Curated public cameras shown. Zoom in to load OSM tourism=webcam listings for the viewport.",
+        note: "Curated public cameras shown. Zoom in to load OpenStreetMap public webcams.",
       };
     }
 
@@ -335,7 +338,12 @@ export const publicCameras = action({
       [curated, osm.cams, windy.cams],
       PUBLIC_CAM_MAP_CAP,
     );
-    const errors = [osm.error, windy.error].filter(Boolean);
+    const errors = [osm.error, windy.error].filter((item): item is string =>
+      Boolean(item),
+    );
+    const errorSummary = errors.length
+      ? errors.join("; ").slice(0, 240)
+      : "";
     return {
       cameras,
       osmStatus: osm.error ? "UNAVAILABLE" : "LIVE",
@@ -345,9 +353,9 @@ export const publicCameras = action({
           ? "UNAVAILABLE"
           : "LIVE",
       note: windy.keyPresent
-        ? "Public cameras: curated NPS/USGS/NOAA + OSM tourism=webcam + Windy listings. Not CCTV."
-        : "Public cameras: curated NPS/USGS/NOAA + OSM tourism=webcam. Set WINDY_WEBCAMS_API_KEY for Windy listings. Not CCTV.",
-      errorSummary: errors.length ? errors.join("; ").slice(0, 240) : undefined,
+        ? "Public cameras: curated NPS/USGS/NOAA + OSM public webcams + Windy listings. Not CCTV."
+        : "Public cameras: curated NPS/USGS/NOAA + OSM public webcams. Set WINDY_WEBCAMS_API_KEY for Windy listings. Not CCTV.",
+      ...(errorSummary ? { errorSummary } : {}),
     };
   },
 });
@@ -362,35 +370,16 @@ export const waybackCatalog = action({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
       return {
-        releases: [],
-        status: "UNAVAILABLE",
+        releases: [] as WaybackRelease[],
+        status: "UNAVAILABLE" as const,
         errorSummary: "Authentication required",
       };
     }
-    const res = await fetchText(WAYBACK_CONFIG_URL, { timeoutMs: 12_000 });
-    if (!res.ok) {
-      return {
-        releases: [],
-        status: "UNAVAILABLE",
-        errorSummary: "Wayback catalog unavailable",
-      };
-    }
-    try {
-      const releases = parseWaybackConfig(JSON.parse(res.text) as unknown);
-      if (releases.length === 0) {
-        return {
-          releases: [],
-          status: "UNAVAILABLE",
-          errorSummary: "Wayback catalog empty",
-        };
-      }
-      return { releases, status: "LIVE" };
-    } catch {
-      return {
-        releases: [],
-        status: "UNAVAILABLE",
-        errorSummary: "Wayback catalog parse failed",
-      };
-    }
+    const catalog = await fetchWaybackCatalog();
+    return {
+      releases: catalog.releases,
+      status: catalog.status,
+      ...(catalog.errorSummary ? { errorSummary: catalog.errorSummary } : {}),
+    };
   },
 });
