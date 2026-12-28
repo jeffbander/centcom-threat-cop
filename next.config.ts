@@ -64,6 +64,8 @@ const securityHeaders = [
         "https://wayback.maptiles.arcgis.com",
         "https://*.maptiles.arcgis.com",
         "https://s3-us-west-2.amazonaws.com",
+        "https://overpass-api.de",
+        "https://overpass.openstreetmap.fr",
         // Operator IP / coarse geo for satellite-link status
         "https://api.ipify.org",
         "https://ipapi.co",

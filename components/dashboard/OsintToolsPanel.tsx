@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useAction } from "convex/react";
-import { api } from "@/convex/_generated/api";
 import {
   estimateShadow,
   formatUtcHm,
@@ -10,6 +8,7 @@ import {
   utcFromLocalClock,
 } from "@/lib/sunPosition";
 import {
+  fetchWaybackCatalog,
   fillWaybackTileUrl,
   previewTileGrid,
   WAYBACK_ATTRIBUTION,
@@ -37,7 +36,6 @@ export function OsintToolsPanel() {
     setWaybackTileUrl,
     requestMapFocus,
   } = useDashboard();
-  const loadCatalog = useAction(api.inspect.waybackCatalog);
   const place = useMemo(() => {
     if (analysisPlace) return analysisPlace;
     if (!selectedContact) return null;
@@ -65,28 +63,24 @@ export function OsintToolsPanel() {
   const [mapYear, setMapYear] = useState<number | "live">("live");
 
   useEffect(() => {
+    const ac = new AbortController();
     let cancelled = false;
-    void loadCatalog({})
-      .then((res) => {
-        if (cancelled) return;
-        setReleases(res.releases);
-        setCatalogStatus(res.status);
-        setCatalogError(res.errorSummary ?? "");
-        const yearly = yearlyWaybackReleases(res.releases);
-        if (yearly.length) {
-          setYearA(yearly[Math.max(0, yearly.length - 2)]?.year ?? yearly[0].year);
-          setYearB(yearly[yearly.length - 1].year);
-        }
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setCatalogStatus("UNAVAILABLE");
-        setCatalogError("Wayback catalog request failed");
-      });
+    void fetchWaybackCatalog(fetch, ac.signal).then((res) => {
+      if (cancelled || res.aborted) return;
+      setReleases(res.releases);
+      setCatalogStatus(res.status);
+      setCatalogError(res.errorSummary ?? "");
+      const yearly = yearlyWaybackReleases(res.releases);
+      if (yearly.length) {
+        setYearA(yearly[Math.max(0, yearly.length - 2)]?.year ?? yearly[0].year);
+        setYearB(yearly[yearly.length - 1].year);
+      }
+    });
     return () => {
       cancelled = true;
+      ac.abort();
     };
-  }, [loadCatalog]);
+  }, []);
 
   const yearly = useMemo(() => yearlyWaybackReleases(releases), [releases]);
   const offsetHours = place ? longitudeOffsetHours(place.longitude) : 0;

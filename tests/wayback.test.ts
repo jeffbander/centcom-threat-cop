@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  fetchWaybackCatalog,
   fillWaybackTileUrl,
   lonLatToTile,
   parseWaybackConfig,
   previewTileGrid,
+  WAYBACK_CONFIG_URL,
   waybackTileUrlFromTemplate,
   yearlyWaybackReleases,
 } from "@/lib/wayback";
@@ -71,5 +73,26 @@ describe("wayback catalog", () => {
   it("returns an empty list for malformed catalogs", () => {
     expect(parseWaybackConfig(null)).toEqual([]);
     expect(parseWaybackConfig([])).toEqual([]);
+  });
+
+  it("loads the public catalog without throwing", async () => {
+    const result = await fetchWaybackCatalog(async (input) => {
+      expect(String(input)).toBe(WAYBACK_CONFIG_URL);
+      return new Response(JSON.stringify(SAMPLE), { status: 200 });
+    });
+    expect(result.status).toBe("LIVE");
+    expect(result.errorSummary).toBeUndefined();
+    expect(yearlyWaybackReleases(result.releases).map((r) => r.year)).toEqual([
+      2025, 2026,
+    ]);
+  });
+
+  it("reports an unavailable catalog when the public file fails", async () => {
+    const result = await fetchWaybackCatalog(async () => {
+      return new Response("nope", { status: 503 });
+    });
+    expect(result.status).toBe("UNAVAILABLE");
+    expect(result.releases).toEqual([]);
+    expect(result.errorSummary).toBe("Wayback catalog HTTP 503");
   });
 });

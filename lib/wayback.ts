@@ -41,6 +41,67 @@ export function waybackTileUrlFromTemplate(itemUrl: string): string | null {
     .replace("{col}", "{x}");
 }
 
+export type WaybackCatalogResult = {
+  releases: WaybackRelease[];
+  status: "LIVE" | "UNAVAILABLE";
+  errorSummary?: string;
+  aborted?: boolean;
+};
+
+/**
+ * Load the public Esri Wayback catalog in the caller (browser or action).
+ * Does not use Argos Atlas and does not consult the camera layer.
+ */
+export async function fetchWaybackCatalog(
+  fetchImpl: typeof fetch = fetch,
+  signal?: AbortSignal,
+): Promise<WaybackCatalogResult> {
+  if (signal?.aborted) {
+    return { releases: [], status: "UNAVAILABLE", aborted: true };
+  }
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  signal?.addEventListener("abort", onAbort);
+  const timer = setTimeout(() => controller.abort(), 12_000);
+  try {
+    const res = await fetchImpl(WAYBACK_CONFIG_URL, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (signal?.aborted) {
+      return { releases: [], status: "UNAVAILABLE", aborted: true };
+    }
+    if (!res.ok) {
+      return {
+        releases: [],
+        status: "UNAVAILABLE",
+        errorSummary: `Wayback catalog HTTP ${res.status}`,
+      };
+    }
+    const releases = parseWaybackConfig(await res.json());
+    if (releases.length === 0) {
+      return {
+        releases: [],
+        status: "UNAVAILABLE",
+        errorSummary: "Wayback catalog empty",
+      };
+    }
+    return { releases, status: "LIVE" };
+  } catch {
+    if (signal?.aborted) {
+      return { releases: [], status: "UNAVAILABLE", aborted: true };
+    }
+    return {
+      releases: [],
+      status: "UNAVAILABLE",
+      errorSummary: "Wayback catalog unavailable",
+    };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
+  }
+}
+
 export function parseWaybackConfig(json: unknown): WaybackRelease[] {
   if (!json || typeof json !== "object" || Array.isArray(json)) return [];
   const out: WaybackRelease[] = [];

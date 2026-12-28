@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useMutation, useAction } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -34,6 +34,7 @@ import {
 import type { LiveSatellite } from "./LeafletMapCanvas";
 import { TrackBoard } from "./TrackBoard";
 import { OsintToolsPanel } from "./OsintToolsPanel";
+import { loadViewportPublicCameras } from "@/lib/publicCameraLoad";
 import type { MapPublicCam } from "@/lib/publicCameras";
 import { allCuratedWebcams } from "@/convex/lib/publicWebcams";
 
@@ -112,16 +113,16 @@ export function EventMap({
     search: filters.search || undefined,
   });
   const track = useMutation(api.analytics.track);
-  const loadCameras = useAction(api.inspect.publicCameras);
   const [webcamContacts, setWebcamContacts] = useState<MapPublicCam[]>(() =>
     allCuratedWebcams(),
   );
   const [webcamNote, setWebcamNote] = useState(
-    "Curated public cameras. Zoom in to load OSM listings.",
+    "Curated public cameras. Zoom in to load OpenStreetMap public webcams.",
   );
   const [webcamError, setWebcamError] = useState("");
   const viewportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cameraRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cameraAbort = useRef<AbortController | null>(null);
+  const cameraRequest = useRef(0);
   const latestViewport = useRef<{
     south: number;
     west: number;
@@ -140,43 +141,26 @@ export function EventMap({
       if (!showWebcams) return;
       latestViewport.current = view;
       if (viewportTimer.current) clearTimeout(viewportTimer.current);
-      if (cameraRetryTimer.current) clearTimeout(cameraRetryTimer.current);
       viewportTimer.current = setTimeout(() => {
         const requestView = latestViewport.current ?? view;
-        void loadCameras(requestView)
+        cameraAbort.current?.abort();
+        const ac = new AbortController();
+        cameraAbort.current = ac;
+        const requestId = ++cameraRequest.current;
+        void loadViewportPublicCameras(requestView, fetch, ac.signal)
           .then((res) => {
-            if (!res.keepPrevious) setWebcamContacts(res.cameras);
+            if (requestId !== cameraRequest.current || res.aborted) return;
+            setWebcamContacts(res.cameras);
             setWebcamNote(res.note);
             setWebcamError(res.errorSummary ?? "");
-            if (res.keepPrevious) {
-              if (cameraRetryTimer.current) {
-                clearTimeout(cameraRetryTimer.current);
-              }
-              const retryLatest = () => {
-                const retryView = latestViewport.current;
-                if (!retryView) return;
-                void loadCameras(retryView)
-                  .then((retry) => {
-                    if (!retry.keepPrevious) setWebcamContacts(retry.cameras);
-                    setWebcamNote(retry.note);
-                    setWebcamError(retry.errorSummary ?? "");
-                    if (retry.keepPrevious) {
-                      cameraRetryTimer.current = setTimeout(retryLatest, 6100);
-                    }
-                  })
-                  .catch(() => {
-                    setWebcamError("Public camera lookup failed");
-                  });
-              };
-              cameraRetryTimer.current = setTimeout(retryLatest, 6100);
-            }
           })
           .catch(() => {
+            if (requestId !== cameraRequest.current) return;
             setWebcamError("Public camera lookup failed");
           });
       }, 450);
     },
-    [loadCameras, showWebcams],
+    [showWebcams],
   );
   const onPlaceClick = useCallback(
     (latitude: number, longitude: number) => {
@@ -201,7 +185,7 @@ export function EventMap({
   useEffect(() => {
     return () => {
       if (viewportTimer.current) clearTimeout(viewportTimer.current);
-      if (cameraRetryTimer.current) clearTimeout(cameraRetryTimer.current);
+      cameraAbort.current?.abort();
     };
   }, []);
   useEffect(() => {
