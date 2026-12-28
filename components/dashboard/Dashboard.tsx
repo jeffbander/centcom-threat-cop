@@ -58,6 +58,7 @@ function DashboardInner() {
     milHud: true,
     xOsint: true,
     osintInfra: true,
+    webcams: true,
   });
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -229,6 +230,7 @@ function DashboardInner() {
           showAis={overlays.ais}
           showLaunches={overlays.launches}
           showAcled={overlays.acled}
+          showWebcams={overlays.webcams}
         />
         <div className="w-full lg:w-[min(36vw,460px)] xl:w-[480px] shrink-0 flex flex-col min-h-0 border-l border-[var(--border)]">
           <div className="shrink-0 max-h-[28vh] overflow-y-auto gsm-scroll">

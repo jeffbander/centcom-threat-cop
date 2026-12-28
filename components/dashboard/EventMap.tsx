@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -33,6 +33,9 @@ import {
 } from "@/lib/sgp4";
 import type { LiveSatellite } from "./LeafletMapCanvas";
 import { TrackBoard } from "./TrackBoard";
+import { OsintToolsPanel } from "./OsintToolsPanel";
+import type { MapPublicCam } from "@/lib/publicCameras";
+import { allCuratedWebcams } from "@/convex/lib/publicWebcams";
 
 const LeafletMapCanvas = dynamic(() => import("./LeafletMapCanvas"), {
   ssr: false,
@@ -43,9 +46,26 @@ const LeafletMapCanvas = dynamic(() => import("./LeafletMapCanvas"), {
   ),
 });
 
+const GlobeCanvas = dynamic(() => import("./GlobeCanvas"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full min-h-[320px] items-center justify-center bg-[#05080d] text-sm text-[var(--text-muted)]">
+      Loading globe…
+    </div>
+  ),
+});
+
 type EventRow = MapEvent & {
   summary: string;
 };
+
+function hashContactId(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) {
+    h = (h * 31 + id.charCodeAt(i)) | 0;
+  }
+  return h;
+}
 
 export function EventMap({
   showSatellites = true,
@@ -57,6 +77,7 @@ export function EventMap({
   showAis = true,
   showLaunches = true,
   showAcled = true,
+  showWebcams = true,
 }: {
   showSatellites?: boolean;
   showAois?: boolean;
@@ -67,6 +88,7 @@ export function EventMap({
   showAis?: boolean;
   showLaunches?: boolean;
   showAcled?: boolean;
+  showWebcams?: boolean;
 }) {
   const {
     filters,
@@ -77,6 +99,9 @@ export function EventMap({
     preferredView,
     mapFocus,
     contactTrack,
+    setAnalysisPlace,
+    shadowOverlay,
+    waybackTileUrl,
   } = useDashboard();
   const events = useQuery(api.events.list, {
     categories: filters.categories,
@@ -87,7 +112,84 @@ export function EventMap({
     search: filters.search || undefined,
   });
   const track = useMutation(api.analytics.track);
+  const loadCameras = useAction(api.inspect.publicCameras);
+  const [webcamContacts, setWebcamContacts] = useState<MapPublicCam[]>(() =>
+    allCuratedWebcams(),
+  );
+  const [webcamNote, setWebcamNote] = useState(
+    "Curated public cameras. Zoom in to load OSM listings.",
+  );
+  const [webcamError, setWebcamError] = useState("");
+  const viewportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cameraRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestViewport = useRef<{
+    south: number;
+    west: number;
+    north: number;
+    east: number;
+    zoom: number;
+  } | null>(null);
+  const onViewport = useCallback(
+    (view: {
+      south: number;
+      west: number;
+      north: number;
+      east: number;
+      zoom: number;
+    }) => {
+      if (!showWebcams) return;
+      latestViewport.current = view;
+      if (viewportTimer.current) clearTimeout(viewportTimer.current);
+      if (cameraRetryTimer.current) clearTimeout(cameraRetryTimer.current);
+      viewportTimer.current = setTimeout(() => {
+        const requestView = latestViewport.current ?? view;
+        void loadCameras(requestView)
+          .then((res) => {
+            if (!res.keepPrevious) setWebcamContacts(res.cameras);
+            setWebcamNote(res.note);
+            setWebcamError(res.errorSummary ?? "");
+            if (res.keepPrevious) {
+              if (cameraRetryTimer.current) {
+                clearTimeout(cameraRetryTimer.current);
+              }
+              const retryLatest = () => {
+                const retryView = latestViewport.current;
+                if (!retryView) return;
+                void loadCameras(retryView)
+                  .then((retry) => {
+                    if (!retry.keepPrevious) setWebcamContacts(retry.cameras);
+                    setWebcamNote(retry.note);
+                    setWebcamError(retry.errorSummary ?? "");
+                    if (retry.keepPrevious) {
+                      cameraRetryTimer.current = setTimeout(retryLatest, 6100);
+                    }
+                  })
+                  .catch(() => {
+                    setWebcamError("Public camera lookup failed");
+                  });
+              };
+              cameraRetryTimer.current = setTimeout(retryLatest, 6100);
+            }
+          })
+          .catch(() => {
+            setWebcamError("Public camera lookup failed");
+          });
+      }, 450);
+    },
+    [loadCameras, showWebcams],
+  );
+  const onPlaceClick = useCallback(
+    (latitude: number, longitude: number) => {
+      setAnalysisPlace({
+        latitude,
+        longitude,
+        label: "Map place",
+      });
+    },
+    [setAnalysisPlace],
+  );
   const [showList, setShowList] = useState(false);
+  const [mapSurface, setMapSurface] = useState<"map" | "globe">("map");
   const [satNow, setSatNow] = useState(() => Date.now());
   const [snapNow, setSnapNow] = useState(() => Date.now());
   const cursorReadout = useRef<HTMLDivElement>(null);
@@ -95,6 +197,12 @@ export function EventMap({
   useEffect(() => {
     const id = setInterval(() => setSnapNow(Date.now()), 15_000);
     return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    return () => {
+      if (viewportTimer.current) clearTimeout(viewportTimer.current);
+      if (cameraRetryTimer.current) clearTimeout(cameraRetryTimer.current);
+    };
   }, []);
   useEffect(() => {
     if (!showSatellites) return;
@@ -344,8 +452,18 @@ export function EventMap({
         </span>
         <div className="flex items-center gap-2 flex-nowrap overflow-x-auto min-w-0 justify-end">
           <span className="text-[var(--text-faint)] font-mono text-[10px]">
-            ESRI imagery
+            {mapSurface === "globe" ? "LIVE GLOBE" : "ESRI imagery"}
           </span>
+          <button
+            type="button"
+            className="underline-offset-2 hover:underline"
+            onClick={() =>
+              setMapSurface((v) => (v === "map" ? "globe" : "map"))
+            }
+            aria-pressed={mapSurface === "globe"}
+          >
+            {mapSurface === "globe" ? "Leaflet map" : "Globe"}
+          </button>
           {showAois && (
             <span className="text-[var(--high)] font-mono text-[10px] uppercase">
               AOIs
@@ -385,6 +503,11 @@ export function EventMap({
           {showAcled && (
             <span className="text-[#ef4444] font-mono text-[10px] uppercase">
               ACLED {acledSnap?.status ?? "…"} {acledContacts.length}
+            </span>
+          )}
+          {showWebcams && (
+            <span className="text-[#67e8f9] font-mono text-[10px] uppercase">
+              CAMS {webcamContacts.length}
             </span>
           )}
           {showOsintInfra && (
@@ -429,6 +552,18 @@ export function EventMap({
           selectedId={selectedContact?.id ?? null}
           onSelect={setSelectedContact}
         />
+        <OsintToolsPanel />
+        {showWebcams && webcamError ? (
+          <div className="gsm-cam-status text-[10px] text-[var(--critical)]">
+            {webcamError}
+          </div>
+        ) : showWebcams ? (
+          <div className="gsm-cam-status text-[10px] text-[var(--text-faint)]">
+            {mapSurface === "globe"
+              ? `${webcamNote} Globe plots the same public cameras.`
+              : webcamNote}
+          </div>
+        ) : null}
         <div
           ref={cursorReadout}
           className="gsm-cursor-readout"
@@ -444,6 +579,39 @@ export function EventMap({
           </div>
         ) : (
           <div className="absolute inset-0">
+            {mapSurface === "globe" ? (
+              <GlobeCanvas
+                adsbContacts={adsbContacts}
+                aisContacts={aisContacts}
+                webcamContacts={webcamContacts}
+                showAdsb={showAdsb}
+                showAis={showAis}
+                showWebcams={showWebcams}
+                selectedContact={selectedContact}
+                onSelectContact={setSelectedContact}
+                onPlaceClick={onPlaceClick}
+                adsbProvenance={
+                  adsbSnap?.provenance ??
+                  "adsb.lol military ADS-B (ODbL) · public transponders"
+                }
+                aisProvenance={aisSnap?.provenance ?? "Open Waters AIS"}
+                focus={
+                  mapFocus
+                    ? {
+                        latitude: mapFocus.latitude,
+                        longitude: mapFocus.longitude,
+                        nonce: mapFocus.nonce,
+                      }
+                    : selectedContact
+                      ? {
+                          latitude: selectedContact.latitude,
+                          longitude: selectedContact.longitude,
+                          nonce: hashContactId(selectedContact.id),
+                        }
+                      : null
+                }
+              />
+            ) : (
             <LeafletMapCanvas
               events={rows}
               selectedEventId={selectedEventId}
@@ -457,6 +625,7 @@ export function EventMap({
               showAis={showAis}
               showLaunches={showLaunches}
               showAcled={showAcled}
+              showWebcams={showWebcams}
               firmsDetections={firmsDetections}
               liveSatellites={liveSatellites}
               adsbContacts={adsbContacts}
@@ -464,12 +633,17 @@ export function EventMap({
               aisContacts={aisContacts}
               launchContacts={launchContacts}
               acledContacts={acledContacts}
+              webcamContacts={webcamContacts}
               firmsHighlightIds={firmsHighlightIds}
               selectedContact={selectedContact}
               onSelectContact={setSelectedContact}
               mapFocus={mapFocus}
               cursorReadout={cursorReadout}
               contactTrack={contactTrack}
+              waybackTileUrl={waybackTileUrl}
+              shadowOverlay={shadowOverlay}
+              onPlaceClick={onPlaceClick}
+              onViewport={onViewport}
               firmsProvenance={
                 firmsSnap?.provenance ??
                 "NASA FIRMS VIIRS 24h"
@@ -498,6 +672,7 @@ export function EventMap({
                 acledSnap?.provenance ?? "ACLED Ukraine"
               }
             />
+            )}
           </div>
         )}
 

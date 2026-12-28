@@ -12,7 +12,15 @@ import type { Category, PreferredView, Severity, TimeWindow } from "@/lib/consta
 import type { Id } from "@/convex/_generated/dataModel";
 
 export type SelectedContact = {
-  kind: "firms" | "satellite" | "adsb" | "quake" | "ais" | "launch" | "acled";
+  kind:
+    | "firms"
+    | "satellite"
+    | "adsb"
+    | "quake"
+    | "ais"
+    | "launch"
+    | "acled"
+    | "webcam";
   id: string;
   latitude: number;
   longitude: number;
@@ -59,6 +67,34 @@ export type DashboardContextValue = {
       points: Array<{ t: number; latitude: number; longitude: number }>;
     } | null,
   ) => void;
+  analysisPlace: {
+    latitude: number;
+    longitude: number;
+    label: string;
+  } | null;
+  setAnalysisPlace: (
+    place: { latitude: number; longitude: number; label: string } | null,
+  ) => void;
+  shadowOverlay: {
+    latitude: number;
+    longitude: number;
+    sunAzimuthDeg: number;
+    shadowAzimuthDeg: number | null;
+    shadowLengthKm: number;
+    daylight: boolean;
+  } | null;
+  setShadowOverlay: (
+    overlay: {
+      latitude: number;
+      longitude: number;
+      sunAzimuthDeg: number;
+      shadowAzimuthDeg: number | null;
+      shadowLengthKm: number;
+      daylight: boolean;
+    } | null,
+  ) => void;
+  waybackTileUrl: string | null;
+  setWaybackTileUrl: (url: string | null) => void;
 };
 
 const DEFAULT_FILTERS: FilterState = {
@@ -103,6 +139,20 @@ export function DashboardProvider({
     zoom: number;
     nonce: number;
   } | null>(null);
+  const [analysisPlace, setAnalysisPlace] = useState<{
+    latitude: number;
+    longitude: number;
+    label: string;
+  } | null>(null);
+  const [shadowOverlay, setShadowOverlay] = useState<{
+    latitude: number;
+    longitude: number;
+    sunAzimuthDeg: number;
+    shadowAzimuthDeg: number | null;
+    shadowLengthKm: number;
+    daylight: boolean;
+  } | null>(null);
+  const [waybackTileUrl, setWaybackTileUrl] = useState<string | null>(null);
 
   const setFilters = useCallback((patch: Partial<FilterState>) => {
     setFiltersState((prev) => ({ ...prev, ...patch }));
@@ -129,6 +179,11 @@ export function DashboardProvider({
         if (contact) {
           setSelectedEventId(null);
           setDetailOpen(false);
+          setAnalysisPlace({
+            latitude: contact.latitude,
+            longitude: contact.longitude,
+            label: contact.title,
+          });
         } else {
           setContactTrack(null);
         }
@@ -145,6 +200,12 @@ export function DashboardProvider({
       setSettingsOpen,
       contactTrack,
       setContactTrack,
+      analysisPlace,
+      setAnalysisPlace,
+      shadowOverlay,
+      setShadowOverlay,
+      waybackTileUrl,
+      setWaybackTileUrl,
     }),
     [
       filters,
@@ -157,6 +218,9 @@ export function DashboardProvider({
       detailOpen,
       settingsOpen,
       contactTrack,
+      analysisPlace,
+      shadowOverlay,
+      waybackTileUrl,
     ],
   );
 

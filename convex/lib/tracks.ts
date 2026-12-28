@@ -172,3 +172,46 @@ export function parseOverpassWebcams(
   out.sort((a, b) => a.distanceKm - b.distanceKm);
   return out.slice(0, 8);
 }
+
+/** Viewport OSM webcams. Caps higher than the nearby-inspect lookup. */
+export function parseOverpassWebcamsBbox(
+  json: unknown,
+  origin: { latitude: number; longitude: number },
+  cap = 60,
+): PublicCam[] {
+  if (!json || typeof json !== "object") return [];
+  const elements = (json as { elements?: unknown }).elements;
+  if (!Array.isArray(elements)) return [];
+  const out: PublicCam[] = [];
+  for (const raw of elements) {
+    if (!raw || typeof raw !== "object") continue;
+    const el = raw as {
+      id?: number;
+      lat?: number;
+      lon?: number;
+      center?: { lat?: number; lon?: number };
+      tags?: Record<string, string>;
+    };
+    const latitude = Number(el.lat ?? el.center?.lat);
+    const longitude = Number(el.lon ?? el.center?.lon);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
+    const tags = el.tags ?? {};
+    const urls = camUrl(tags);
+    if (!urls.pageUrl && !urls.stillUrl) continue;
+    const name = tags.name || tags["name:en"] || "Public webcam";
+    out.push({
+      id: `osm:${el.id ?? `${latitude},${longitude}`}`,
+      name,
+      operator: tags.operator || tags.network || "OpenStreetMap webcam",
+      latitude,
+      longitude,
+      distanceKm: haversineKm(origin, { latitude, longitude }),
+      pageUrl: urls.pageUrl || urls.stillUrl || "",
+      stillUrl: urls.stillUrl,
+      note: "OSM tourism=webcam · public listing, not a CCTV tap",
+    });
+    if (out.length >= cap) break;
+  }
+  out.sort((a, b) => a.distanceKm - b.distanceKm);
+  return out;
+}

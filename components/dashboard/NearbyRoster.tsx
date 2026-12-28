@@ -13,6 +13,7 @@ const KIND_TONE: Record<SelectedContact["kind"], string> = {
   ais: "text-[#22d3ee]",
   launch: "text-[#c4b5fd]",
   acled: "text-[#ef4444]",
+  webcam: "text-[#67e8f9]",
 };
 
 export function NearbyRoster({

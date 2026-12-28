@@ -433,6 +433,37 @@ body {
   background: rgba(251, 191, 36, 0.08);
 }
 
+.gsm-osint-tools {
+  position: absolute;
+  right: 14px;
+  bottom: 28px;
+  z-index: 820;
+  width: min(340px, calc(100% - 28px));
+  max-height: 58%;
+  overflow: auto;
+  padding: 8px 10px;
+  background: rgba(8, 12, 18, 0.92);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.gsm-globe-canvas {
+  display: block;
+  background: #05080d;
+}
+
+.gsm-cam-status {
+  position: absolute;
+  left: 14px;
+  bottom: 28px;
+  z-index: 810;
+  max-width: min(280px, calc(100% - 28px));
+  padding: 3px 8px;
+  background: rgba(8, 12, 18, 0.86);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+}
+
 .gsm-cursor-readout {
   position: absolute;
   bottom: 10px;

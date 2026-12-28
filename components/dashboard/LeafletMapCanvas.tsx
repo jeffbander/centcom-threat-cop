@@ -42,6 +42,9 @@ import { explainFirms } from "@/lib/firmsExplain";
 import { formatDms } from "@/lib/coords";
 import type { GroundTrack } from "@/lib/sgp4";
 import { destinationPoint } from "@/lib/spatialJoin";
+import type { MapPublicCam } from "@/lib/publicCameras";
+import { WAYBACK_ATTRIBUTION } from "@/lib/wayback";
+import { shadowLinePoints } from "@/lib/sunPosition";
 import {
   OSINT_CABLES,
   OSINT_KIND_COLOR,
@@ -176,6 +179,127 @@ export type LiveSatellite = {
   altitudeKm: number;
   track?: GroundTrack;
 };
+
+function MapPlaceAndViewport({
+  onPlaceClick,
+  onViewport,
+}: {
+  onPlaceClick?: (latitude: number, longitude: number) => void;
+  onViewport?: (view: {
+    south: number;
+    west: number;
+    north: number;
+    east: number;
+    zoom: number;
+  }) => void;
+}) {
+  const map = useMap();
+  useMapEvents({
+    click(e) {
+      onPlaceClick?.(e.latlng.lat, e.latlng.lng);
+    },
+    moveend() {
+      if (!onViewport) return;
+      const b = map.getBounds();
+      onViewport({
+        south: b.getSouth(),
+        west: b.getWest(),
+        north: b.getNorth(),
+        east: b.getEast(),
+        zoom: map.getZoom(),
+      });
+    },
+  });
+  useEffect(() => {
+    if (!onViewport) return;
+    const b = map.getBounds();
+    onViewport({
+      south: b.getSouth(),
+      west: b.getWest(),
+      north: b.getNorth(),
+      east: b.getEast(),
+      zoom: map.getZoom(),
+    });
+  }, [map, onViewport]);
+  return null;
+}
+
+function camIcon(selected: boolean) {
+  const color = selected ? "#e8eef6" : "#67e8f9";
+  return L.divIcon({
+    className: "gsm-cam-icon",
+    html: `<div style="
+      width:16px;height:16px;border-radius:3px;
+      background:#0b0f14ee;border:1px solid ${color};
+      color:${color};font:700 9px/16px ui-monospace,monospace;
+      text-align:center;box-shadow:0 0 6px ${color}55;
+    ">◉</div>`,
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+  });
+}
+
+function WebcamLayer({
+  cameras,
+  selectedId,
+  onSelect,
+}: {
+  cameras: MapPublicCam[];
+  selectedId: string | null;
+  onSelect: (c: SelectedContact) => void;
+}) {
+  return (
+    <>
+      {cameras.map((cam) => {
+        const selected = selectedId === cam.id;
+        return (
+          <Marker
+            key={cam.id}
+            position={[cam.latitude, cam.longitude]}
+            icon={camIcon(selected)}
+            zIndexOffset={selected ? 930 : 640}
+            eventHandlers={{
+              click: (e) => {
+                L.DomEvent.stopPropagation(e.originalEvent);
+                onSelect({
+                  kind: "webcam",
+                  id: cam.id,
+                  latitude: cam.latitude,
+                  longitude: cam.longitude,
+                  title: cam.name,
+                  subtitle: `${cam.operator} · public camera`,
+                  details: [
+                    { label: "Operator", value: cam.operator },
+                    {
+                      label: "Lat",
+                      value: `${cam.latitude.toFixed(3)}°`,
+                    },
+                    {
+                      label: "Lon",
+                      value: `${cam.longitude.toFixed(3)}°`,
+                    },
+                    { label: "Note", value: cam.note },
+                  ],
+                  provenance: cam.note,
+                });
+              },
+            }}
+          >
+            <Tooltip direction="top" offset={[0, -8]}>
+              <div className="text-xs max-w-[220px]">
+                <div className="font-bold" style={{ color: "#67e8f9" }}>
+                  {cam.name}
+                </div>
+                <div className="opacity-80">{cam.operator}</div>
+                <div className="text-[10px] opacity-60 mt-0.5">{cam.note}</div>
+              </div>
+            </Tooltip>
+          </Marker>
+        );
+      })}
+    </>
+  );
+}
 
 function CursorHud({
   readout,
@@ -833,6 +957,7 @@ function LeafletMapCanvas({
   showAis = true,
   showLaunches = true,
   showAcled = true,
+  showWebcams = true,
   firmsDetections = [],
   liveSatellites = [],
   adsbContacts = [],
@@ -840,6 +965,7 @@ function LeafletMapCanvas({
   aisContacts = [],
   launchContacts = [],
   acledContacts = [],
+  webcamContacts = [],
   firmsHighlightIds,
   selectedContact = null,
   onSelectContact,
@@ -853,6 +979,10 @@ function LeafletMapCanvas({
   mapFocus = null,
   cursorReadout,
   contactTrack = null,
+  waybackTileUrl = null,
+  shadowOverlay = null,
+  onPlaceClick,
+  onViewport,
 }: {
   events: MapEvent[];
   selectedEventId: Id<"events"> | null;
@@ -866,6 +996,7 @@ function LeafletMapCanvas({
   showAis?: boolean;
   showLaunches?: boolean;
   showAcled?: boolean;
+  showWebcams?: boolean;
   firmsDetections?: FirmsDetection[];
   liveSatellites?: LiveSatellite[];
   adsbContacts?: AdsbContact[];
@@ -873,6 +1004,7 @@ function LeafletMapCanvas({
   aisContacts?: AisContact[];
   launchContacts?: LaunchContact[];
   acledContacts?: AcledContact[];
+  webcamContacts?: MapPublicCam[];
   firmsHighlightIds?: Set<string>;
   selectedContact?: SelectedContact | null;
   onSelectContact?: (c: SelectedContact) => void;
@@ -889,6 +1021,23 @@ function LeafletMapCanvas({
     contactId: string;
     points: Array<{ t: number; latitude: number; longitude: number }>;
   } | null;
+  waybackTileUrl?: string | null;
+  shadowOverlay?: {
+    latitude: number;
+    longitude: number;
+    sunAzimuthDeg: number;
+    shadowAzimuthDeg: number | null;
+    shadowLengthKm: number;
+    daylight: boolean;
+  } | null;
+  onPlaceClick?: (latitude: number, longitude: number) => void;
+  onViewport?: (view: {
+    south: number;
+    west: number;
+    north: number;
+    east: number;
+    zoom: number;
+  }) => void;
 }) {
   const validEvents = useMemo(
     () =>
@@ -907,14 +1056,21 @@ function LeafletMapCanvas({
       center={[28, 40]}
       zoom={3}
       minZoom={2}
-      maxZoom={12}
+      maxZoom={16}
       className="gsm-leaflet-map h-full w-full min-h-[320px] z-0"
       worldCopyJump
       scrollWheelZoom
     >
       <TileLayer
-        attribution='Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics · overlays sensitive'
-        url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        attribution={
+          waybackTileUrl
+            ? `${WAYBACK_ATTRIBUTION} · overlays sensitive`
+            : "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics · overlays sensitive"
+        }
+        url={
+          waybackTileUrl ??
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        }
         maxZoom={19}
       />
       <TileLayer
@@ -931,6 +1087,40 @@ function LeafletMapCanvas({
         mapFocus={mapFocus}
       />
       {cursorReadout ? <CursorHud readout={cursorReadout} /> : null}
+      <MapPlaceAndViewport onPlaceClick={onPlaceClick} onViewport={onViewport} />
+      {shadowOverlay ? (
+        <>
+          <Polyline
+            positions={shadowLinePoints(
+              shadowOverlay.latitude,
+              shadowOverlay.longitude,
+              shadowOverlay.sunAzimuthDeg,
+              0.8,
+            )}
+            pathOptions={{
+              color: "#fbbf24",
+              weight: 2,
+              opacity: 0.9,
+            }}
+          />
+          {shadowOverlay.daylight && shadowOverlay.shadowAzimuthDeg != null ? (
+            <Polyline
+              positions={shadowLinePoints(
+                shadowOverlay.latitude,
+                shadowOverlay.longitude,
+                shadowOverlay.shadowAzimuthDeg,
+                shadowOverlay.shadowLengthKm,
+              )}
+              pathOptions={{
+                color: "#94a3b8",
+                weight: 3,
+                opacity: 0.85,
+                dashArray: "4 4",
+              }}
+            />
+          ) : null}
+        </>
+      ) : null}
       {contactTrack && contactTrack.points.length > 1 ? (
         <Polyline
           positions={contactTrack.points.map((p) => [p.latitude, p.longitude])}
@@ -1028,6 +1218,16 @@ function LeafletMapCanvas({
           selectedId={selectedContact?.kind === "acled" ? selectedContact.id : null}
           onSelect={onSelectContact}
           provenance={acledProvenance}
+        />
+      )}
+
+      {showWebcams && onSelectContact && (
+        <WebcamLayer
+          cameras={webcamContacts}
+          selectedId={
+            selectedContact?.kind === "webcam" ? selectedContact.id : null
+          }
+          onSelect={onSelectContact}
         />
       )}
 
