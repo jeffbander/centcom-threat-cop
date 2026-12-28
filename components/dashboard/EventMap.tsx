@@ -46,9 +46,26 @@ const LeafletMapCanvas = dynamic(() => import("./LeafletMapCanvas"), {
   ),
 });
 
+const GlobeCanvas = dynamic(() => import("./GlobeCanvas"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full min-h-[320px] items-center justify-center bg-[#05080d] text-sm text-[var(--text-muted)]">
+      Loading globe…
+    </div>
+  ),
+});
+
 type EventRow = MapEvent & {
   summary: string;
 };
+
+function hashContactId(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) {
+    h = (h * 31 + id.charCodeAt(i)) | 0;
+  }
+  return h;
+}
 
 export function EventMap({
   showSatellites = true,
@@ -139,6 +156,7 @@ export function EventMap({
     [setAnalysisPlace],
   );
   const [showList, setShowList] = useState(false);
+  const [mapSurface, setMapSurface] = useState<"map" | "globe">("map");
   const [satNow, setSatNow] = useState(() => Date.now());
   const [snapNow, setSnapNow] = useState(() => Date.now());
   const cursorReadout = useRef<HTMLDivElement>(null);
@@ -395,8 +413,18 @@ export function EventMap({
         </span>
         <div className="flex items-center gap-2 flex-nowrap overflow-x-auto min-w-0 justify-end">
           <span className="text-[var(--text-faint)] font-mono text-[10px]">
-            ESRI imagery
+            {mapSurface === "globe" ? "LIVE GLOBE" : "ESRI imagery"}
           </span>
+          <button
+            type="button"
+            className="underline-offset-2 hover:underline"
+            onClick={() =>
+              setMapSurface((v) => (v === "map" ? "globe" : "map"))
+            }
+            aria-pressed={mapSurface === "globe"}
+          >
+            {mapSurface === "globe" ? "Leaflet map" : "Globe"}
+          </button>
           {showAois && (
             <span className="text-[var(--high)] font-mono text-[10px] uppercase">
               AOIs
@@ -492,7 +520,9 @@ export function EventMap({
           </div>
         ) : showWebcams ? (
           <div className="gsm-cam-status text-[10px] text-[var(--text-faint)]">
-            {webcamNote}
+            {mapSurface === "globe"
+              ? `${webcamNote} Globe plots the same public cameras.`
+              : webcamNote}
           </div>
         ) : null}
         <div
@@ -510,6 +540,39 @@ export function EventMap({
           </div>
         ) : (
           <div className="absolute inset-0">
+            {mapSurface === "globe" ? (
+              <GlobeCanvas
+                adsbContacts={adsbContacts}
+                aisContacts={aisContacts}
+                webcamContacts={webcamContacts}
+                showAdsb={showAdsb}
+                showAis={showAis}
+                showWebcams={showWebcams}
+                selectedContact={selectedContact}
+                onSelectContact={setSelectedContact}
+                onPlaceClick={onPlaceClick}
+                adsbProvenance={
+                  adsbSnap?.provenance ??
+                  "adsb.lol military ADS-B (ODbL) · public transponders"
+                }
+                aisProvenance={aisSnap?.provenance ?? "Open Waters AIS"}
+                focus={
+                  mapFocus
+                    ? {
+                        latitude: mapFocus.latitude,
+                        longitude: mapFocus.longitude,
+                        nonce: mapFocus.nonce,
+                      }
+                    : selectedContact
+                      ? {
+                          latitude: selectedContact.latitude,
+                          longitude: selectedContact.longitude,
+                          nonce: hashContactId(selectedContact.id),
+                        }
+                      : null
+                }
+              />
+            ) : (
             <LeafletMapCanvas
               events={rows}
               selectedEventId={selectedEventId}
@@ -570,6 +633,7 @@ export function EventMap({
                 acledSnap?.provenance ?? "ACLED Ukraine"
               }
             />
+            )}
           </div>
         )}
 

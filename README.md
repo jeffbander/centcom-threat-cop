@@ -55,6 +55,7 @@ The COP map already plots public ADS-B aircraft and AIS vessels. Analysts can al
 - Toggle **Public cams** to see curated NPS / USGS / NOAA listings plus OpenStreetMap `tourism=webcam` cameras in the current viewport. Optional Windy listings load when `WINDY_WEBCAMS_API_KEY` is set on Convex.
 - Click the map or a contact, then drag the **Sun / shadow** hour to estimate sun azimuth, elevation, and shadow direction. This is an estimate, not a forensic clock.
 - Compare **Esri World Imagery Wayback** releases for the selected place across years, or switch the basemap to a Wayback year.
+- Switch the COP to **Globe** for a live orthographic Earth that plots the same aircraft, ships, and public cameras. Drag to rotate; click a marker or the disk to inspect. **Leaflet map** returns to the existing 2D COP.
 
 Public cameras only. No covert capture, private feeds, or credential bypass.
 

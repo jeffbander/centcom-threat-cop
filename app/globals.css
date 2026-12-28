@@ -447,6 +447,11 @@ body {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
+.gsm-globe-canvas {
+  display: block;
+  background: #05080d;
+}
+
 .gsm-cam-status {
   position: absolute;
   left: 14px;
