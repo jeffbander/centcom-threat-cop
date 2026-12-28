@@ -224,5 +224,23 @@ export default defineSchema({
     kind: v.union(v.literal("adsb"), v.literal("ais"), v.literal("firms")),
     pointsJson: v.string(),
     updatedAt: v.number(),
-  }).index("by_contactId", ["contactId"]),
+  })
+    .index("by_contactId", ["contactId"])
+    .index("by_updatedAt", ["updatedAt"]),
+
+  /**
+   * Analyst-drawn watch boxes. Owner-scoped. Alerts use existing public
+   * tracks, fires, and events — not covert collection.
+   */
+  watchBoxes: defineTable({
+    userId: v.id("users"),
+    name: v.string(),
+    south: v.number(),
+    west: v.number(),
+    north: v.number(),
+    east: v.number(),
+    enabled: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_userId", ["userId"]),
 });

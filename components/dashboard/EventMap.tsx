@@ -37,6 +37,30 @@ import { OsintToolsPanel } from "./OsintToolsPanel";
 import { loadViewportPublicCameras } from "@/lib/publicCameraLoad";
 import type { MapPublicCam } from "@/lib/publicCameras";
 import { allCuratedWebcams } from "@/convex/lib/publicWebcams";
+import {
+  attachCamerasToMinute,
+  buildTimedItems,
+  centroidOf,
+  clampPlayhead,
+  contactsAtPlayhead,
+  filterByMoment,
+  minuteStart,
+  uniqueMinuteMarks,
+  type OpsItem,
+  type StoredTrack,
+} from "@/lib/opsTimeline";
+import {
+  defaultWatchBoxName,
+  detectWatchEntries,
+  hitsInsideBox,
+  type WatchHit,
+} from "@/lib/watchBoxes";
+import { OpsTimelineBar } from "./OpsTimelineBar";
+import {
+  WatchBoxPanel,
+  type WatchAlert,
+  type WatchBoxRow,
+} from "./WatchBoxPanel";
 
 const LeafletMapCanvas = dynamic(() => import("./LeafletMapCanvas"), {
   ssr: false,
@@ -103,6 +127,7 @@ export function EventMap({
     setAnalysisPlace,
     shadowOverlay,
     waybackTileUrl,
+    requestMapFocus,
   } = useDashboard();
   const events = useQuery(api.events.list, {
     categories: filters.categories,
@@ -113,6 +138,9 @@ export function EventMap({
     search: filters.search || undefined,
   });
   const track = useMutation(api.analytics.track);
+  const createWatchBox = useMutation(api.watchBoxes.create);
+  const setWatchEnabled = useMutation(api.watchBoxes.setEnabled);
+  const removeWatchBox = useMutation(api.watchBoxes.remove);
   const [webcamContacts, setWebcamContacts] = useState<MapPublicCam[]>(() =>
     allCuratedWebcams(),
   );
@@ -176,6 +204,13 @@ export function EventMap({
   const [mapSurface, setMapSurface] = useState<"map" | "globe">("map");
   const [satNow, setSatNow] = useState(() => Date.now());
   const [snapNow, setSnapNow] = useState(() => Date.now());
+  const [timelineLive, setTimelineLive] = useState(true);
+  const [playhead, setPlayhead] = useState(() => minuteStart(Date.now()));
+  const [replaying, setReplaying] = useState(false);
+  const [drawingWatchBox, setDrawingWatchBox] = useState(false);
+  const [watchAlerts, setWatchAlerts] = useState<WatchAlert[]>([]);
+  const occupancyRef = useRef<Set<string>>(new Set());
+  const primedBoxesRef = useRef<Set<string>>(new Set());
   const cursorReadout = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -222,6 +257,9 @@ export function EventMap({
     layer: "acled",
     now: snapNow,
   });
+  const storedTracks = useQuery(api.tracks.listRecent, { now: snapNow });
+  const watchBoxRows = useQuery(api.watchBoxes.list);
+  const xPosts = useQuery(api.xFeed.listPosts, { limit: 40 });
 
   const firmsDetections = useMemo((): FirmsDetection[] => {
     const recs = firmsSnap?.records;
@@ -406,6 +444,267 @@ export function EventMap({
   }, [selectedContact, rosterContacts]);
 
   const rows = (events as EventRow[] | undefined) ?? [];
+  const tracks = (storedTracks ?? []) as StoredTrack[];
+  const playheadMinute = timelineLive ? minuteStart(snapNow) : playhead;
+
+  const displayedAdsb = useMemo(
+    () =>
+      contactsAtPlayhead(
+        adsbContacts,
+        tracks.filter((t) => t.kind === "adsb"),
+        playheadMinute,
+        timelineLive,
+        adsbSnap?.fetchedAt ?? null,
+      ),
+    [adsbContacts, tracks, playheadMinute, timelineLive, adsbSnap],
+  );
+  const displayedAis = useMemo(
+    () =>
+      contactsAtPlayhead(
+        aisContacts,
+        tracks.filter((t) => t.kind === "ais"),
+        playheadMinute,
+        timelineLive,
+        aisSnap?.fetchedAt ?? null,
+      ),
+    [aisContacts, tracks, playheadMinute, timelineLive, aisSnap],
+  );
+  const displayedFirms = useMemo(
+    () =>
+      filterByMoment(
+        firmsDetections,
+        playheadMinute,
+        timelineLive,
+        (d) => d.acquiredAt,
+      ),
+    [firmsDetections, playheadMinute, timelineLive],
+  );
+  const displayedQuakes = useMemo(
+    () =>
+      filterByMoment(
+        quakeContacts,
+        playheadMinute,
+        timelineLive,
+        (q) => q.occurredAt,
+      ),
+    [quakeContacts, playheadMinute, timelineLive],
+  );
+  const displayedNews = useMemo(
+    () =>
+      filterByMoment(rows, playheadMinute, timelineLive, (e) => e.occurredAt),
+    [rows, playheadMinute, timelineLive],
+  );
+  const displayedAcled = useMemo(
+    () =>
+      filterByMoment(
+        acledContacts,
+        playheadMinute,
+        timelineLive,
+        (a) => a.occurredAt,
+      ),
+    [acledContacts, playheadMinute, timelineLive],
+  );
+
+  const timedItems = useMemo(
+    () =>
+      buildTimedItems({
+        now: snapNow,
+        snapshotAt: adsbSnap?.fetchedAt ?? aisSnap?.fetchedAt ?? snapNow,
+        adsb: adsbContacts,
+        ais: aisContacts,
+        quakes: quakeContacts,
+        firms: firmsDetections,
+        news: [
+          ...rows.map((e) => ({
+            id: String(e._id),
+            headline: e.headline,
+            latitude: e.latitude,
+            longitude: e.longitude,
+            occurredAt: e.occurredAt,
+          })),
+          ...(xPosts ?? [])
+            .filter(
+              (p) =>
+                typeof p.inferredLat === "number" &&
+                typeof p.inferredLon === "number",
+            )
+            .map((p) => ({
+              id: p._id,
+              headline: `@${p.handle}`,
+              latitude: p.inferredLat as number,
+              longitude: p.inferredLon as number,
+              occurredAt: p.postedAt,
+            })),
+        ],
+        tracks,
+      }),
+    [
+      snapNow,
+      adsbSnap,
+      aisSnap,
+      adsbContacts,
+      aisContacts,
+      quakeContacts,
+      firmsDetections,
+      rows,
+      xPosts,
+      tracks,
+    ],
+  );
+  const timelineMarks = useMemo(
+    () => uniqueMinuteMarks(timedItems, snapNow),
+    [timedItems, snapNow],
+  );
+  const momentItems = useMemo(
+    () => attachCamerasToMinute(timedItems, webcamContacts, playheadMinute),
+    [timedItems, webcamContacts, playheadMinute],
+  );
+
+  const jumpToMoment = useCallback(
+    (minute: number, items: OpsItem[]) => {
+      const center = centroidOf(items);
+      if (center) requestMapFocus(center.latitude, center.longitude, 5);
+      setPlayhead(minute);
+    },
+    [requestMapFocus],
+  );
+
+  useEffect(() => {
+    if (!replaying) return;
+    const id = setInterval(() => {
+      setTimelineLive(false);
+      setPlayhead((prev) => {
+        const next = clampPlayhead(prev + 60_000, Date.now());
+        if (next >= minuteStart(Date.now())) {
+          setReplaying(false);
+          setTimelineLive(true);
+        }
+        return next;
+      });
+    }, 700);
+    return () => clearInterval(id);
+  }, [replaying]);
+
+  useEffect(() => {
+    if (timelineLive) return;
+    const center = centroidOf(momentItems);
+    if (center) requestMapFocus(center.latitude, center.longitude, 5);
+    // Jump when the scrubbed minute changes, not when live ticks refresh items.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playheadMinute, timelineLive]);
+
+  const boxes = (watchBoxRows ?? []) as WatchBoxRow[];
+  const watchHits = useMemo((): WatchHit[] => {
+    const hits: WatchHit[] = [];
+    for (const a of displayedAdsb) {
+      hits.push({
+        id: a.id,
+        kind: "adsb",
+        title: a.callsign,
+        latitude: a.latitude,
+        longitude: a.longitude,
+      });
+    }
+    for (const a of displayedAis) {
+      hits.push({
+        id: a.id,
+        kind: "ais",
+        title: a.name,
+        latitude: a.latitude,
+        longitude: a.longitude,
+      });
+    }
+    for (const f of displayedFirms) {
+      hits.push({
+        id: f.id,
+        kind: "firms",
+        title: `FIRMS ${f.frp.toFixed(0)} MW`,
+        latitude: f.latitude,
+        longitude: f.longitude,
+      });
+    }
+    for (const q of displayedQuakes) {
+      hits.push({
+        id: q.id,
+        kind: "quake",
+        title: q.title,
+        latitude: q.latitude,
+        longitude: q.longitude,
+      });
+    }
+    for (const e of displayedNews) {
+      hits.push({
+        id: String(e._id),
+        kind: "news",
+        title: e.headline,
+        latitude: e.latitude,
+        longitude: e.longitude,
+      });
+    }
+    for (const a of displayedAcled) {
+      hits.push({
+        id: a.id,
+        kind: "acled",
+        title: `${a.eventType} · ${a.location}`,
+        latitude: a.latitude,
+        longitude: a.longitude,
+      });
+    }
+    return hits;
+  }, [
+    displayedAdsb,
+    displayedAis,
+    displayedFirms,
+    displayedQuakes,
+    displayedNews,
+    displayedAcled,
+  ]);
+
+  useEffect(() => {
+    if (watchBoxRows === undefined || adsbSnap === undefined) return;
+    const enabled = boxes.filter((b) => b.enabled);
+    let next = occupancyRef.current;
+    const fresh: WatchAlert[] = [];
+    for (const box of enabled) {
+      const inside = hitsInsideBox(watchHits, box);
+      const primed = primedBoxesRef.current.has(box._id);
+      const result = detectWatchEntries(next, box._id, inside, primed);
+      next = result.nextInside;
+      primedBoxesRef.current.add(box._id);
+      for (const hit of result.entered) {
+        fresh.push({
+          id: `${box._id}:${hit.id}:${Date.now()}`,
+          boxName: box.name,
+          hit,
+          at: Date.now(),
+        });
+      }
+    }
+    occupancyRef.current = next;
+    if (fresh.length) {
+      setWatchAlerts((prev) => [...fresh, ...prev].slice(0, 20));
+    }
+  }, [watchBoxRows, watchHits, adsbSnap]);
+
+  const alertingBoxIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const alert of watchAlerts) {
+      const box = boxes.find((b) => b.name === alert.boxName);
+      if (box) ids.add(box._id);
+    }
+    return ids;
+  }, [watchAlerts, boxes]);
+
+  const onWatchBoxDrawn = useCallback(
+    (box: { south: number; west: number; north: number; east: number }) => {
+      setDrawingWatchBox(false);
+      void createWatchBox({
+        ...box,
+        name: defaultWatchBoxName(boxes.length),
+      });
+    },
+    [boxes.length, createWatchBox],
+  );
 
   const onSelect = (id: Id<"events">) => {
     setSelectedEventId(id);
@@ -518,9 +817,30 @@ export function EventMap({
         <span className="gsm-map-north" aria-hidden>
           N
         </span>
+        <WatchBoxPanel
+          drawing={drawingWatchBox}
+          boxes={boxes}
+          alerts={watchAlerts}
+          onToggleDraw={() => {
+            setMapSurface("map");
+            setDrawingWatchBox((v) => !v);
+          }}
+          onToggleEnabled={(id, enabled) => {
+            void setWatchEnabled({ watchBoxId: id, enabled });
+          }}
+          onRemove={(id) => {
+            void removeWatchBox({ watchBoxId: id });
+          }}
+          onFocusAlert={(alert) => {
+            requestMapFocus(alert.hit.latitude, alert.hit.longitude, 6);
+          }}
+          onDismissAlert={(id) => {
+            setWatchAlerts((prev) => prev.filter((a) => a.id !== id));
+          }}
+        />
         {showAdsb && (
           <TrackBoard
-            contacts={adsbContacts}
+            contacts={displayedAdsb}
             selectedId={
               selectedContact?.kind === "adsb" ? selectedContact.id : null
             }
@@ -565,8 +885,8 @@ export function EventMap({
           <div className="absolute inset-0">
             {mapSurface === "globe" ? (
               <GlobeCanvas
-                adsbContacts={adsbContacts}
-                aisContacts={aisContacts}
+                adsbContacts={displayedAdsb}
+                aisContacts={displayedAis}
                 webcamContacts={webcamContacts}
                 showAdsb={showAdsb}
                 showAis={showAis}
@@ -597,7 +917,7 @@ export function EventMap({
               />
             ) : (
             <LeafletMapCanvas
-              events={rows}
+              events={displayedNews}
               selectedEventId={selectedEventId}
               onSelectEvent={onSelect}
               showSatellites={showSatellites}
@@ -610,13 +930,13 @@ export function EventMap({
               showLaunches={showLaunches}
               showAcled={showAcled}
               showWebcams={showWebcams}
-              firmsDetections={firmsDetections}
+              firmsDetections={displayedFirms}
               liveSatellites={liveSatellites}
-              adsbContacts={adsbContacts}
-              quakeContacts={quakeContacts}
-              aisContacts={aisContacts}
+              adsbContacts={displayedAdsb}
+              quakeContacts={displayedQuakes}
+              aisContacts={displayedAis}
               launchContacts={launchContacts}
-              acledContacts={acledContacts}
+              acledContacts={displayedAcled}
               webcamContacts={webcamContacts}
               firmsHighlightIds={firmsHighlightIds}
               selectedContact={selectedContact}
@@ -628,6 +948,19 @@ export function EventMap({
               shadowOverlay={shadowOverlay}
               onPlaceClick={onPlaceClick}
               onViewport={onViewport}
+              drawingWatchBox={drawingWatchBox}
+              onWatchBoxDrawn={onWatchBoxDrawn}
+              watchBoxes={boxes
+                .filter((b) => b.enabled)
+                .map((b) => ({
+                  id: b._id,
+                  name: b.name,
+                  south: b.south,
+                  west: b.west,
+                  north: b.north,
+                  east: b.east,
+                  alerting: alertingBoxIds.has(b._id),
+                }))}
               firmsProvenance={
                 firmsSnap?.provenance ??
                 "NASA FIRMS VIIRS 24h"
@@ -671,6 +1004,47 @@ export function EventMap({
       {showList && (
         <AccessibleEventList events={rows} loading={events === undefined} compact />
       )}
+      <OpsTimelineBar
+        now={snapNow}
+        playhead={playheadMinute}
+        live={timelineLive}
+        replaying={replaying}
+        marks={timelineMarks}
+        momentItems={momentItems}
+        onScrub={(minute) => {
+          setReplaying(false);
+          setTimelineLive(false);
+          const next = clampPlayhead(minute, Date.now());
+          setPlayhead(next);
+          jumpToMoment(next, attachCamerasToMinute(timedItems, webcamContacts, next));
+        }}
+        onToggleLive={() => {
+          setReplaying(false);
+          setTimelineLive((v) => !v);
+          if (!timelineLive) setPlayhead(minuteStart(Date.now()));
+        }}
+        onToggleReplay={() => {
+          if (replaying) {
+            setReplaying(false);
+            return;
+          }
+          setTimelineLive(false);
+          setPlayhead((prev) =>
+            timelineLive ? minuteStart(Date.now()) - 60 * 60_000 : prev,
+          );
+          setReplaying(true);
+        }}
+        onSelectItem={(item) => {
+          setTimelineLive(false);
+          setPlayhead(minuteStart(item.at));
+          requestMapFocus(item.latitude, item.longitude, 6);
+          setAnalysisPlace({
+            latitude: item.latitude,
+            longitude: item.longitude,
+            label: item.title,
+          });
+        }}
+      />
     </section>
   );
 }
