@@ -102,9 +102,10 @@ export function OsintToolsPanel() {
     });
   }, [date, hour, offsetHours]);
 
-  const shadow = place
-    ? estimateShadow(when, place.latitude, place.longitude)
-    : null;
+  const shadow = useMemo(() => {
+    if (!place) return null;
+    return estimateShadow(when, place.latitude, place.longitude);
+  }, [place, when]);
 
   useEffect(() => {
     if (!place || !shadow) {
@@ -123,7 +124,12 @@ export function OsintToolsPanel() {
       shadowLengthKm: Math.max(0.15, lengthKm),
       daylight: shadow.daylight,
     });
-  }, [place, shadow, objectHeightM, setShadowOverlay]);
+  }, [
+    place,
+    shadow,
+    objectHeightM,
+    setShadowOverlay,
+  ]);
 
   useEffect(() => {
     if (mapYear === "live") {

@@ -121,6 +121,14 @@ export function EventMap({
   );
   const [webcamError, setWebcamError] = useState("");
   const viewportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cameraRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestViewport = useRef<{
+    south: number;
+    west: number;
+    north: number;
+    east: number;
+    zoom: number;
+  } | null>(null);
   const onViewport = useCallback(
     (view: {
       south: number;
@@ -130,13 +138,38 @@ export function EventMap({
       zoom: number;
     }) => {
       if (!showWebcams) return;
+      latestViewport.current = view;
       if (viewportTimer.current) clearTimeout(viewportTimer.current);
+      if (cameraRetryTimer.current) clearTimeout(cameraRetryTimer.current);
       viewportTimer.current = setTimeout(() => {
-        void loadCameras(view)
+        const requestView = latestViewport.current ?? view;
+        void loadCameras(requestView)
           .then((res) => {
             if (!res.keepPrevious) setWebcamContacts(res.cameras);
             setWebcamNote(res.note);
             setWebcamError(res.errorSummary ?? "");
+            if (res.keepPrevious) {
+              if (cameraRetryTimer.current) {
+                clearTimeout(cameraRetryTimer.current);
+              }
+              const retryLatest = () => {
+                const retryView = latestViewport.current;
+                if (!retryView) return;
+                void loadCameras(retryView)
+                  .then((retry) => {
+                    if (!retry.keepPrevious) setWebcamContacts(retry.cameras);
+                    setWebcamNote(retry.note);
+                    setWebcamError(retry.errorSummary ?? "");
+                    if (retry.keepPrevious) {
+                      cameraRetryTimer.current = setTimeout(retryLatest, 6100);
+                    }
+                  })
+                  .catch(() => {
+                    setWebcamError("Public camera lookup failed");
+                  });
+              };
+              cameraRetryTimer.current = setTimeout(retryLatest, 6100);
+            }
           })
           .catch(() => {
             setWebcamError("Public camera lookup failed");
@@ -164,6 +197,12 @@ export function EventMap({
   useEffect(() => {
     const id = setInterval(() => setSnapNow(Date.now()), 15_000);
     return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    return () => {
+      if (viewportTimer.current) clearTimeout(viewportTimer.current);
+      if (cameraRetryTimer.current) clearTimeout(cameraRetryTimer.current);
+    };
   }, []);
   useEffect(() => {
     if (!showSatellites) return;
