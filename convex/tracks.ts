@@ -52,6 +52,29 @@ export const get = query({
   },
 });
 
+/** Recent 24h tracks for timeline replay. Bounded; not a targeting history. */
+export const listRecent = query({
+  args: { now: v.number() },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+    const cutoff = args.now - 24 * 60 * 60 * 1000;
+    const rows = await ctx.db
+      .query("contactTracks")
+      .withIndex("by_updatedAt")
+      .order("desc")
+      .take(160);
+    return rows
+      .filter((row) => row.updatedAt >= cutoff)
+      .map((row) => ({
+        contactId: row.contactId,
+        kind: row.kind,
+        points: parsePoints(row.pointsJson),
+        updatedAt: row.updatedAt,
+      }));
+  },
+});
+
 export const appendBatch = internalMutation({
   args: {
     kind: v.union(v.literal("adsb"), v.literal("ais"), v.literal("firms")),

@@ -34,6 +34,7 @@ import type * as lib_tracks from "../lib/tracks.js";
 import type * as lib_windyWebcams from "../lib/windyWebcams.js";
 import type * as lib_validation from "../lib/validation.js";
 import type * as tracks from "../tracks.js";
+import type * as watchBoxes from "../watchBoxes.js";
 import type * as lib_xSignal from "../lib/xSignal.js";
 import type * as preferences from "../preferences.js";
 import type * as providers_fetchLayers from "../providers/fetchLayers.js";
@@ -88,6 +89,7 @@ declare const fullApi: ApiFromModules<{
   "providers/xApi": typeof providers_xApi;
   "providers/xFeedPoll": typeof providers_xFeedPoll;
   tracks: typeof tracks;
+  watchBoxes: typeof watchBoxes;
   users: typeof users;
   xFeed: typeof xFeed;
 }>;

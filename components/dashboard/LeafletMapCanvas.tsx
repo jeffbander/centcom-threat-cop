@@ -14,6 +14,7 @@ import {
   Tooltip,
   Polyline,
   Polygon,
+  Rectangle,
   Marker,
   ScaleControl,
   useMap,
@@ -44,6 +45,11 @@ import type { GroundTrack } from "@/lib/sgp4";
 import { destinationPoint } from "@/lib/spatialJoin";
 import type { MapPublicCam } from "@/lib/publicCameras";
 import { WAYBACK_ATTRIBUTION } from "@/lib/wayback";
+import {
+  boxLeafletBounds,
+  normalizeWatchBox,
+  type WatchBoxGeom,
+} from "@/lib/watchBoxes";
 import { shadowLinePoints } from "@/lib/sunPosition";
 import {
   OSINT_CABLES,
@@ -183,6 +189,7 @@ export type LiveSatellite = {
 function MapPlaceAndViewport({
   onPlaceClick,
   onViewport,
+  drawingWatchBox = false,
 }: {
   onPlaceClick?: (latitude: number, longitude: number) => void;
   onViewport?: (view: {
@@ -192,10 +199,12 @@ function MapPlaceAndViewport({
     east: number;
     zoom: number;
   }) => void;
+  drawingWatchBox?: boolean;
 }) {
   const map = useMap();
   useMapEvents({
     click(e) {
+      if (drawingWatchBox) return;
       onPlaceClick?.(e.latlng.lat, e.latlng.lng);
     },
     moveend() {
@@ -297,6 +306,106 @@ function WebcamLayer({
           </Marker>
         );
       })}
+    </>
+  );
+}
+
+function WatchBoxDraw({
+  enabled,
+  onDrawn,
+}: {
+  enabled: boolean;
+  onDrawn?: (box: WatchBoxGeom) => void;
+}) {
+  const map = useMap();
+  const startRef = useRef<L.LatLng | null>(null);
+  const rectRef = useRef<L.Rectangle | null>(null);
+
+  useEffect(() => {
+    if (!enabled) {
+      map.dragging.enable();
+      map.getContainer().style.cursor = "";
+      return;
+    }
+    map.dragging.disable();
+    map.getContainer().style.cursor = "crosshair";
+
+    const clearRect = () => {
+      if (rectRef.current) {
+        map.removeLayer(rectRef.current);
+        rectRef.current = null;
+      }
+    };
+
+    const onDown = (e: L.LeafletMouseEvent) => {
+      startRef.current = e.latlng;
+      clearRect();
+      rectRef.current = L.rectangle(
+        [
+          [e.latlng.lat, e.latlng.lng],
+          [e.latlng.lat, e.latlng.lng],
+        ],
+        { color: "#f59e0b", weight: 1.5, fillOpacity: 0.08 },
+      ).addTo(map);
+    };
+    const onMove = (e: L.LeafletMouseEvent) => {
+      if (!startRef.current || !rectRef.current) return;
+      rectRef.current.setBounds(L.latLngBounds(startRef.current, e.latlng));
+    };
+    const onUp = (e: L.LeafletMouseEvent) => {
+      if (!startRef.current) return;
+      const box = normalizeWatchBox(
+        { latitude: startRef.current.lat, longitude: startRef.current.lng },
+        { latitude: e.latlng.lat, longitude: e.latlng.lng },
+      );
+      startRef.current = null;
+      clearRect();
+      if (box) onDrawn?.(box);
+    };
+
+    map.on("mousedown", onDown);
+    map.on("mousemove", onMove);
+    map.on("mouseup", onUp);
+    return () => {
+      map.off("mousedown", onDown);
+      map.off("mousemove", onMove);
+      map.off("mouseup", onUp);
+      clearRect();
+      map.dragging.enable();
+      map.getContainer().style.cursor = "";
+    };
+  }, [enabled, map, onDrawn]);
+
+  return null;
+}
+
+function WatchBoxLayer({
+  boxes,
+}: {
+  boxes: Array<WatchBoxGeom & { id: string; name: string; alerting?: boolean }>;
+}) {
+  return (
+    <>
+      {boxes.map((box) => (
+        <Rectangle
+          key={box.id}
+          bounds={boxLeafletBounds(box)}
+          pathOptions={{
+            color: box.alerting ? "#ef4444" : "#f59e0b",
+            weight: 1.5,
+            fillColor: box.alerting ? "#ef4444" : "#f59e0b",
+            fillOpacity: 0.08,
+            dashArray: "6 4",
+          }}
+        >
+          <Tooltip sticky>
+            <div className="text-xs font-mono">
+              {box.name}
+              {box.alerting ? " · entry" : ""}
+            </div>
+          </Tooltip>
+        </Rectangle>
+      ))}
     </>
   );
 }
@@ -983,6 +1092,9 @@ function LeafletMapCanvas({
   shadowOverlay = null,
   onPlaceClick,
   onViewport,
+  watchBoxes = [],
+  drawingWatchBox = false,
+  onWatchBoxDrawn,
 }: {
   events: MapEvent[];
   selectedEventId: Id<"events"> | null;
@@ -1038,6 +1150,9 @@ function LeafletMapCanvas({
     east: number;
     zoom: number;
   }) => void;
+  watchBoxes?: Array<WatchBoxGeom & { id: string; name: string; alerting?: boolean }>;
+  drawingWatchBox?: boolean;
+  onWatchBoxDrawn?: (box: WatchBoxGeom) => void;
 }) {
   const validEvents = useMemo(
     () =>
@@ -1087,7 +1202,13 @@ function LeafletMapCanvas({
         mapFocus={mapFocus}
       />
       {cursorReadout ? <CursorHud readout={cursorReadout} /> : null}
-      <MapPlaceAndViewport onPlaceClick={onPlaceClick} onViewport={onViewport} />
+      <MapPlaceAndViewport
+        onPlaceClick={onPlaceClick}
+        onViewport={onViewport}
+        drawingWatchBox={drawingWatchBox}
+      />
+      <WatchBoxDraw enabled={drawingWatchBox} onDrawn={onWatchBoxDrawn} />
+      {watchBoxes.length > 0 ? <WatchBoxLayer boxes={watchBoxes} /> : null}
       {shadowOverlay ? (
         <>
           <Polyline
