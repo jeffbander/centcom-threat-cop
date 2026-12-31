@@ -58,7 +58,7 @@ The COP map already plots public ADS-B aircraft and AIS vessels. Analysts can al
 - Switch the COP to **Globe** for a live orthographic Earth that plots the same aircraft, ships, and public cameras. Drag to rotate; click a marker or the disk to inspect. **Leaflet map** returns to the existing 2D COP.
 - Scrub or replay the **Ops timeline** to tie aircraft, ships, public cameras, quakes, fires, and news to the same place and minute. The map jumps to that moment.
 - **Draw area** to save a watch box. The COP alerts when a public track, fire, or event enters it.
-- **Enable audio** after a click, then **Mute** / volume persist in this browser. Distinct Web Audio tones cover launch detected, high-severity watch-box alerts, and a lower system tone. Nothing plays on page load.
+- **Enable audio** after a click, then **Mute** / volume persist in this browser. Distinct Web Audio tones cover launch detected, high-severity watch-box alerts, and a lower system tone. Nothing plays on page load. Live watch-box entries raise the high-severity tone. Launch Library upcoming listings are schedule data, not a detected launch.
 - **Preview / drill** walks a clearly labeled simulated launch-detected scenario on the banner, map, watch-box list, and ops timeline. Stop preview to clear it. Preview never writes Convex tracks or watch boxes.
 
 Public cameras only. No covert capture, private feeds, or credential bypass.

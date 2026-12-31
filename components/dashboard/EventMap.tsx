@@ -67,6 +67,7 @@ import {
 import { OpsTimelineBar } from "./OpsTimelineBar";
 import { FeatureErrorBoundary } from "./FeatureErrorBoundary";
 import { useOptionalAlarm } from "./AlarmContext";
+import { takeUnannouncedWatchAlerts } from "@/lib/watchAlarmAnnounce";
 import {
   WatchBoxPanel,
   type WatchAlert,
@@ -225,9 +226,7 @@ export function EventMap({
   const [watchAlerts, setWatchAlerts] = useState<WatchAlert[]>([]);
   const occupancyRef = useRef<Set<string>>(new Set());
   const primedBoxesRef = useRef<Set<string>>(new Set());
-  const primedLaunchesRef = useRef(false);
-  const seenLaunchIdsRef = useRef<Set<string>>(new Set());
-  const lastWatchAlarmIdRef = useRef<string | null>(null);
+  const announcedWatchAlarmIdsRef = useRef<Set<string>>(new Set());
   const cursorReadout = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -774,36 +773,18 @@ export function EventMap({
   }, [watchBoxRows, watchHits, adsbSnap, watchBoxQuery.unavailable, boxes]);
 
   useEffect(() => {
-    const newest = watchAlerts[0];
-    if (!newest || newest.id === lastWatchAlarmIdRef.current) return;
-    lastWatchAlarmIdRef.current = newest.id;
+    const unannounced = takeUnannouncedWatchAlerts(
+      watchAlerts,
+      announcedWatchAlarmIdsRef.current,
+    );
+    if (!unannounced.length) return;
+    const newest = unannounced[0];
     raiseLiveAlarm?.({
       level: "high",
       title: "HIGH-SEVERITY WATCH-BOX ALERT",
       detail: `${newest.boxName}: ${newest.hit.kind.toUpperCase()} ${newest.hit.title} entered`,
     });
   }, [watchAlerts, raiseLiveAlarm]);
-
-  useEffect(() => {
-    if (launchSnap === undefined) return;
-    const ids = launchContacts.map((c) => c.id);
-    if (!primedLaunchesRef.current) {
-      for (const id of ids) seenLaunchIdsRef.current.add(id);
-      primedLaunchesRef.current = true;
-      return;
-    }
-    const fresh = launchContacts.filter(
-      (c) => !seenLaunchIdsRef.current.has(c.id),
-    );
-    for (const contact of fresh) seenLaunchIdsRef.current.add(contact.id);
-    const newest = fresh[0];
-    if (!newest) return;
-    raiseLiveAlarm?.({
-      level: "launch",
-      title: "LAUNCH DETECTED",
-      detail: `${newest.name} · ${newest.pad} · ${newest.location}`,
-    });
-  }, [launchSnap, launchContacts, raiseLiveAlarm]);
 
   const alertingBoxIds = useMemo(() => {
     const ids = new Set<string>();
