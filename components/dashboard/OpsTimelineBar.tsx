@@ -9,6 +9,7 @@ const KIND_LABEL: Record<OpsItem["kind"], string> = {
   quake: "EQ",
   firms: "FIRE",
   news: "NEWS",
+  launch: "LNCH",
 };
 
 export function OpsTimelineBar({

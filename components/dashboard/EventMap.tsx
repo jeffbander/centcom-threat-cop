@@ -66,6 +66,7 @@ import {
 } from "@/lib/watchBoxes";
 import { OpsTimelineBar } from "./OpsTimelineBar";
 import { FeatureErrorBoundary } from "./FeatureErrorBoundary";
+import { useOptionalAlarm } from "./AlarmContext";
 import {
   WatchBoxPanel,
   type WatchAlert,
@@ -139,6 +140,9 @@ export function EventMap({
     waybackTileUrl,
     requestMapFocus,
   } = useDashboard();
+  const alarm = useOptionalAlarm();
+  const previewOverlay = alarm?.previewOverlay ?? null;
+  const raiseLiveAlarm = alarm?.raiseLiveAlarm;
   const events = useQuery(api.events.list, {
     categories: filters.categories,
     severities: filters.severities,
@@ -221,6 +225,9 @@ export function EventMap({
   const [watchAlerts, setWatchAlerts] = useState<WatchAlert[]>([]);
   const occupancyRef = useRef<Set<string>>(new Set());
   const primedBoxesRef = useRef<Set<string>>(new Set());
+  const primedLaunchesRef = useRef(false);
+  const seenLaunchIdsRef = useRef<Set<string>>(new Set());
+  const lastWatchAlarmIdRef = useRef<string | null>(null);
   const cursorReadout = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -602,14 +609,30 @@ export function EventMap({
       tracks,
     ],
   );
+  const timelineItems = useMemo(() => {
+    const extra = previewOverlay?.timelineItems;
+    return extra?.length ? [...timedItems, ...extra] : timedItems;
+  }, [timedItems, previewOverlay]);
   const timelineMarks = useMemo(
-    () => uniqueMinuteMarks(timedItems, snapNow),
-    [timedItems, snapNow],
+    () => uniqueMinuteMarks(timelineItems, snapNow),
+    [timelineItems, snapNow],
   );
   const momentItems = useMemo(
-    () => attachCamerasToMinute(timedItems, webcamContacts, playheadMinute),
-    [timedItems, webcamContacts, playheadMinute],
+    () => attachCamerasToMinute(timelineItems, webcamContacts, playheadMinute),
+    [timelineItems, webcamContacts, playheadMinute],
   );
+  const mapAdsb = useMemo(() => {
+    if (!previewOverlay?.track) return displayedAdsb;
+    return [...displayedAdsb, previewOverlay.track];
+  }, [displayedAdsb, previewOverlay]);
+  const mapLaunches = useMemo(() => {
+    if (!previewOverlay?.launch) return launchContacts;
+    return [...launchContacts, previewOverlay.launch];
+  }, [launchContacts, previewOverlay]);
+  const panelAlerts = useMemo(() => {
+    if (!previewOverlay?.alerts.length) return watchAlerts;
+    return [...previewOverlay.alerts, ...watchAlerts];
+  }, [previewOverlay, watchAlerts]);
 
   const jumpToMoment = useCallback(
     (minute: number, items: OpsItem[]) => {
@@ -744,14 +767,47 @@ export function EventMap({
     }
   }, [watchBoxRows, watchHits, adsbSnap, watchBoxQuery.unavailable, boxes]);
 
+  useEffect(() => {
+    const newest = watchAlerts[0];
+    if (!newest || newest.id === lastWatchAlarmIdRef.current) return;
+    lastWatchAlarmIdRef.current = newest.id;
+    raiseLiveAlarm?.({
+      level: "high",
+      title: "HIGH-SEVERITY WATCH-BOX ALERT",
+      detail: `${newest.boxName}: ${newest.hit.kind.toUpperCase()} ${newest.hit.title} entered`,
+    });
+  }, [watchAlerts, raiseLiveAlarm]);
+
+  useEffect(() => {
+    if (launchSnap === undefined) return;
+    const ids = launchContacts.map((c) => c.id);
+    if (!primedLaunchesRef.current) {
+      for (const id of ids) seenLaunchIdsRef.current.add(id);
+      primedLaunchesRef.current = true;
+      return;
+    }
+    const fresh = launchContacts.filter(
+      (c) => !seenLaunchIdsRef.current.has(c.id),
+    );
+    for (const contact of fresh) seenLaunchIdsRef.current.add(contact.id);
+    const newest = fresh[0];
+    if (!newest) return;
+    raiseLiveAlarm?.({
+      level: "launch",
+      title: "LAUNCH DETECTED",
+      detail: `${newest.name} · ${newest.pad} · ${newest.location}`,
+    });
+  }, [launchSnap, launchContacts, raiseLiveAlarm]);
+
   const alertingBoxIds = useMemo(() => {
     const ids = new Set<string>();
-    for (const alert of watchAlerts) {
+    for (const alert of panelAlerts) {
       const box = boxes.find((b) => b.name === alert.boxName);
       if (box) ids.add(box._id);
     }
+    if (previewOverlay?.watchBox) ids.add(previewOverlay.watchBox.id);
     return ids;
-  }, [watchAlerts, boxes]);
+  }, [panelAlerts, boxes, previewOverlay]);
 
   const persistLocalBoxes = useCallback((next: LocalWatchBox[]) => {
     setLocalBoxes(next);
@@ -897,7 +953,7 @@ export function EventMap({
         <WatchBoxPanel
           drawing={drawingWatchBox}
           boxes={boxes}
-          alerts={watchAlerts}
+          alerts={panelAlerts}
           storageNote={
             watchBoxQuery.unavailable
               ? "Saved on this browser until Convex watch-box functions are deployed."
@@ -938,9 +994,9 @@ export function EventMap({
           }}
         />
         </FeatureErrorBoundary>
-        {showAdsb && (
+        {(showAdsb || Boolean(previewOverlay?.track)) && (
           <TrackBoard
-            contacts={displayedAdsb}
+            contacts={mapAdsb}
             selectedId={
               selectedContact?.kind === "adsb" ? selectedContact.id : null
             }
@@ -987,10 +1043,10 @@ export function EventMap({
           <div className="absolute inset-0">
             {mapSurface === "globe" ? (
               <GlobeCanvas
-                adsbContacts={displayedAdsb}
+                adsbContacts={mapAdsb}
                 aisContacts={displayedAis}
                 webcamContacts={webcamContacts}
-                showAdsb={showAdsb}
+                showAdsb={showAdsb || Boolean(previewOverlay?.track)}
                 showAis={showAis}
                 showWebcams={showWebcams}
                 selectedContact={selectedContact}
@@ -1026,18 +1082,18 @@ export function EventMap({
               showAois={showAois}
               showOsintInfra={showOsintInfra}
               showFirms={showFirms}
-              showAdsb={showAdsb}
+              showAdsb={showAdsb || Boolean(previewOverlay?.track)}
               showQuakes={showQuakes}
               showAis={showAis}
-              showLaunches={showLaunches}
+              showLaunches={showLaunches || Boolean(previewOverlay?.launch)}
               showAcled={showAcled}
               showWebcams={showWebcams}
               firmsDetections={displayedFirms}
               liveSatellites={liveSatellites}
-              adsbContacts={displayedAdsb}
+              adsbContacts={mapAdsb}
               quakeContacts={displayedQuakes}
               aisContacts={displayedAis}
-              launchContacts={launchContacts}
+              launchContacts={mapLaunches}
               acledContacts={displayedAcled}
               webcamContacts={webcamContacts}
               firmsHighlightIds={firmsHighlightIds}
@@ -1052,17 +1108,32 @@ export function EventMap({
               onViewport={onViewport}
               drawingWatchBox={drawingWatchBox}
               onWatchBoxDrawn={onWatchBoxDrawn}
-              watchBoxes={boxes
-                .filter((b) => b.enabled)
-                .map((b) => ({
-                  id: b._id,
-                  name: b.name,
-                  south: b.south,
-                  west: b.west,
-                  north: b.north,
-                  east: b.east,
-                  alerting: alertingBoxIds.has(b._id),
-                }))}
+              watchBoxes={[
+                ...boxes
+                  .filter((b) => b.enabled)
+                  .map((b) => ({
+                    id: b._id,
+                    name: b.name,
+                    south: b.south,
+                    west: b.west,
+                    north: b.north,
+                    east: b.east,
+                    alerting: alertingBoxIds.has(b._id),
+                  })),
+                ...(previewOverlay?.watchBox
+                  ? [
+                      {
+                        id: previewOverlay.watchBox.id,
+                        name: previewOverlay.watchBox.name,
+                        south: previewOverlay.watchBox.south,
+                        west: previewOverlay.watchBox.west,
+                        north: previewOverlay.watchBox.north,
+                        east: previewOverlay.watchBox.east,
+                        alerting: true,
+                      },
+                    ]
+                  : []),
+              ]}
               firmsProvenance={
                 firmsSnap?.provenance ??
                 "NASA FIRMS VIIRS 24h"
@@ -1125,7 +1196,7 @@ export function EventMap({
           setTimelineLive(false);
           const next = clampPlayhead(minute, Date.now());
           setPlayhead(next);
-          jumpToMoment(next, attachCamerasToMinute(timedItems, webcamContacts, next));
+          jumpToMoment(next, attachCamerasToMinute(timelineItems, webcamContacts, next));
         }}
         onToggleLive={() => {
           setReplaying(false);

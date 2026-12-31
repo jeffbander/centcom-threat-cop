@@ -17,7 +17,8 @@ export type OpsKind =
   | "webcam"
   | "quake"
   | "firms"
-  | "news";
+  | "news"
+  | "launch";
 
 export type OpsItem = {
   id: string;

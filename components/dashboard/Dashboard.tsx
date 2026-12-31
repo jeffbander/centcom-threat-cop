@@ -9,6 +9,8 @@ import {
   type FilterState,
 } from "./DashboardContext";
 import { Header } from "./Header";
+import { AlarmProvider } from "./AlarmContext";
+import { AlarmBanner } from "./AlarmBanner";
 import { CopSettingsPanel } from "./CopSettingsPanel";
 import { OverviewBar } from "./OverviewBar";
 import { EventMap } from "./EventMap";
@@ -137,6 +139,9 @@ function DashboardInner() {
       <CopHotkeys />
       <ClassificationStrip position="top" />
       <Header />
+      <FeatureErrorBoundary name="Alarm banner">
+        <AlarmBanner />
+      </FeatureErrorBoundary>
       {overlays.milHud ? (
         <MilitaryHud
           firmsCount={firmsSnap?.recordsReceived ?? 0}
@@ -357,7 +362,9 @@ export function Dashboard() {
 
   return (
     <DashboardProvider initial={initial}>
-      <DashboardInner />
+      <AlarmProvider>
+        <DashboardInner />
+      </AlarmProvider>
     </DashboardProvider>
   );
 }
