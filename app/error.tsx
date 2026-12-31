@@ -9,9 +9,6 @@ export default function CopError({
 }) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#050a12] px-6 text-center">
-      <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#22c55e]">
-        UNCLASSIFIED // FOR OFFICIAL USE ONLY
-      </p>
       <h1 className="text-lg font-semibold text-[#e8eef6]">
         COP session interrupted
       </h1>

@@ -10,10 +10,6 @@ import { CentcomSeal } from "./CentcomSeal";
 export function Landing() {
   return (
     <div className="min-h-screen flex flex-col bg-[#071018] text-[var(--text)]">
-      <div className="bg-[#5c1a1a] text-[#ffcccc] text-center text-[10px] sm:text-xs font-bold uppercase tracking-[0.22em] py-1.5 border-b border-[#8a2a2a]">
-        Unclassified // For Official Use Only
-      </div>
-
       <main className="flex-1 flex flex-col items-center justify-center px-6 py-12">
         <CentcomSeal size={128} className="mb-6" />
 
@@ -53,10 +49,6 @@ export function Landing() {
           </Link>
         </div>
       </main>
-
-      <div className="bg-[#5c1a1a] text-[#ffcccc] text-center text-[10px] font-bold uppercase tracking-[0.22em] py-1.5 border-t border-[#8a2a2a]">
-        Unclassified // For Official Use Only
-      </div>
     </div>
   );
 }

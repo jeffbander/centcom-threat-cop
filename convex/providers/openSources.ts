@@ -104,7 +104,7 @@ export async function fetchUsgsEvents(now = Date.now()): Promise<ProviderRecord[
       externalId: `usgs-${f.id}`,
       headline: clip(f.properties.title || `M${mag} earthquake`, 500),
       summary: clip(
-        `USGS open seismic report: magnitude ${mag.toFixed(1)} near ${f.properties.place ?? "unknown location"}. Public scientific data — not a military assessment.`,
+        `USGS open seismic report: magnitude ${mag.toFixed(1)} near ${f.properties.place ?? "unknown location"}.`,
         2000,
       ),
       category: "weather",
@@ -194,7 +194,7 @@ export async function fetchGdacsEvents(now = Date.now()): Promise<ProviderRecord
       externalId: `gdacs-${type}-${id}`,
       headline: clip(`GDACS ${p.alertlevel ?? ""}: ${name}`.replace(/\s+/g, " "), 500),
       summary: clip(
-        `Global Disaster Alert and Coordination System (${p.alertlevel ?? "alert"}) for ${name} (${type}). Public multi-hazard coordination data — not a military threat assessment.`,
+        `Global Disaster Alert and Coordination System (${p.alertlevel ?? "alert"}) for ${name} (${type}).`,
         2000,
       ),
       category: GDACS_CATEGORY[type] ?? "infrastructure",
@@ -279,7 +279,7 @@ export async function fetchEonetEvents(now = Date.now()): Promise<ProviderRecord
       headline: clip(e.title, 500),
       summary: clip(
         e.description ||
-          `NASA EONET open natural event (${catTitle}). Public Earth observation catalog — not a military product.`,
+          `NASA EONET open natural event (${catTitle}).`,
         2000,
       ),
       category,
@@ -436,7 +436,7 @@ export function strategicTheaterBaselines(now = Date.now()): ProviderRecord[] {
       externalId: "theater-ukraine",
       headline: "THEATER: Eastern Europe — Russia–Ukraine war continuum",
       summary:
-        "Open-source baseline: active high-intensity interstate war with ongoing attrition, air/missile campaigns, and extended regional spillover risk. Public reporting only — not a targeting product.",
+        "Open-source baseline: active high-intensity interstate war with ongoing attrition, air/missile campaigns, and extended regional spillover risk.",
       category: "geopolitical",
       severity: "critical",
       confidence: "high",
@@ -472,7 +472,7 @@ export function strategicTheaterBaselines(now = Date.now()): ProviderRecord[] {
       externalId: "theater-red-sea",
       headline: "THEATER: Red Sea / Bab el-Mandeb — maritime threat corridor",
       summary:
-        "Open-source baseline: persistent anti-shipping threat environment affecting global logistics and energy routes. Not live vessel tracking.",
+        "Open-source baseline: persistent anti-shipping threat environment affecting global logistics and energy routes.",
       category: "transportation",
       severity: "high",
       confidence: "medium",
@@ -490,7 +490,7 @@ export function strategicTheaterBaselines(now = Date.now()): ProviderRecord[] {
       externalId: "theater-taiwan-strait",
       headline: "THEATER: Taiwan Strait — great-power contingency watch",
       summary:
-        "Open-source baseline: elevated military activity and coercive pressure risk around the Taiwan Strait. Monitoring posture only — no predictive claim.",
+        "Open-source baseline: elevated military activity and coercive pressure risk around the Taiwan Strait.",
       category: "geopolitical",
       severity: "high",
       confidence: "medium",
@@ -508,7 +508,7 @@ export function strategicTheaterBaselines(now = Date.now()): ProviderRecord[] {
       externalId: "theater-korean-peninsula",
       headline: "THEATER: Korean Peninsula — DPRK missile/nuclear watch",
       summary:
-        "Open-source baseline: DPRK strategic weapons programs and periodic launch activity. Open-source monitoring only.",
+        "Open-source baseline: DPRK strategic weapons programs and periodic launch activity.",
       category: "geopolitical",
       severity: "high",
       confidence: "medium",
@@ -562,7 +562,7 @@ export function strategicTheaterBaselines(now = Date.now()): ProviderRecord[] {
       externalId: "theater-scs",
       headline: "THEATER: South China Sea — gray-zone maritime pressure",
       summary:
-        "Open-source baseline: gray-zone maritime coercion, militia presence, and contested features. Not live ship tracks.",
+        "Open-source baseline: gray-zone maritime coercion, militia presence, and contested features.",
       category: "geopolitical",
       severity: "moderate",
       confidence: "medium",
@@ -628,7 +628,7 @@ export function strategicTheaterBaselines(now = Date.now()): ProviderRecord[] {
     occurredAt: t.occurredAt,
     isSynthetic: false,
     generatedContentDisclosure:
-      "Strategic theater baseline for open-source situational awareness. Approximate centroid. Not classified intelligence, not live military asset tracking, and not a prediction of future attacks.",
+      "Strategic theater baseline for open-source situational awareness. Approximate centroid.",
     whyItMatters: t.whyItMatters,
     sources: [
       {

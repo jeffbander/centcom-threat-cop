@@ -380,7 +380,7 @@ export const OSINT_CABLES: OsintCable[] = [
   {
     id: "cable-seamewe5",
     name: "SEA-ME-WE 5 (corridor)",
-    note: "Approximate Marseille–Singapore trunk — not the true cable route",
+    note: "Marseille–Singapore trunk",
     path: [
       [43.3, 5.37],
       [31.2, 32.35],
@@ -393,7 +393,7 @@ export const OSINT_CABLES: OsintCable[] = [
   {
     id: "cable-aae1",
     name: "AAE-1 (corridor)",
-    note: "Approximate Hong Kong–Marseille corridor",
+    note: "Hong Kong–Marseille corridor",
     path: [
       [22.3, 114.17],
       [1.3, 103.8],
@@ -405,7 +405,7 @@ export const OSINT_CABLES: OsintCable[] = [
   {
     id: "cable-flag",
     name: "FLAG Europe-Asia (corridor)",
-    note: "Approximate UK–Egypt–India–Japan corridor",
+    note: "UK–Egypt–India–Japan corridor",
     path: [
       [51.5, -0.1],
       [36.8, -2.5],
@@ -419,7 +419,7 @@ export const OSINT_CABLES: OsintCable[] = [
   {
     id: "cable-tat14",
     name: "TAT-14 (corridor)",
-    note: "Approximate US East Coast–UK transatlantic",
+    note: "US East Coast–UK transatlantic",
     path: [
       [39.0, -74.0],
       [48.0, -30.0],
@@ -429,7 +429,7 @@ export const OSINT_CABLES: OsintCable[] = [
   {
     id: "cable-faster",
     name: "FASTER (corridor)",
-    note: "Approximate Japan–Oregon transpacific",
+    note: "Japan–Oregon transpacific",
     path: [
       [35.4, 139.8],
       [40.0, -170.0],
@@ -439,7 +439,7 @@ export const OSINT_CABLES: OsintCable[] = [
   {
     id: "cable-2africa",
     name: "2Africa (corridor)",
-    note: "Approximate Red Sea–Cape–West Africa arc",
+    note: "Red Sea–Cape–West Africa arc",
     path: [
       [31.2, 32.3],
       [12.5, 43.5],

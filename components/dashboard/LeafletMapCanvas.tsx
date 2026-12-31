@@ -51,6 +51,7 @@ import {
   type WatchBoxGeom,
 } from "@/lib/watchBoxes";
 import { shadowLinePoints } from "@/lib/sunPosition";
+import { isPreviewId } from "@/lib/launchPreview";
 import {
   OSINT_CABLES,
   OSINT_KIND_COLOR,
@@ -123,9 +124,6 @@ function OsintInfraLayer() {
                   {cable.name}
                 </div>
                 <div className="text-[10px] opacity-70">{cable.note}</div>
-                <div className="text-[10px] uppercase tracking-wide mt-0.5">
-                  Approximate corridor · not the true cable
-                </div>
               </div>
             </Tooltip>
           </Polyline>
@@ -492,25 +490,27 @@ function aircraftIcon(
   military: boolean,
   callsign: string,
   selected: boolean,
+  emphasized = false,
 ) {
   const rot = Math.round(trackDeg ?? 0);
-  const key = `${rot}|${military ? 1 : 0}|${selected ? 1 : 0}|${callsign}`;
+  const key = `${rot}|${military ? 1 : 0}|${selected ? 1 : 0}|${emphasized ? 1 : 0}|${callsign}`;
   const hit = aircraftIconCache.get(key);
   if (hit) return hit;
-  const color = military ? "#fbbf24" : "#38bdf8";
+  const color = emphasized ? "#fb7185" : military ? "#fbbf24" : "#38bdf8";
   const safe = callsign.replace(/"/g, "");
+  const size = emphasized ? 22 : 16;
   const icon = L.divIcon({
-    className: "gsm-adsb-icon",
-    html: `<div style="transform:rotate(${rot}deg);width:16px;height:16px">
+    className: emphasized ? "gsm-adsb-icon gsm-adsb-pulse" : "gsm-adsb-icon",
+    html: `<div style="transform:rotate(${rot}deg);width:${size}px;height:${size}px">
       <div title="${safe}" style="
-        width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;
-        border-bottom:14px solid ${selected ? "#e8eef6" : color};
-        filter:drop-shadow(0 0 4px ${color});
-        margin-left:3px;
+        width:0;height:0;border-left:${emphasized ? 7 : 5}px solid transparent;border-right:${emphasized ? 7 : 5}px solid transparent;
+        border-bottom:${emphasized ? 18 : 14}px solid ${selected ? "#e8eef6" : color};
+        filter:drop-shadow(0 0 ${emphasized ? 8 : 4}px ${color});
+        margin-left:${emphasized ? 4 : 3}px;
       "></div>
     </div>`,
-    iconSize: [16, 16],
-    iconAnchor: [8, 8],
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
   });
   if (aircraftIconCache.size > 400) aircraftIconCache.clear();
   aircraftIconCache.set(key, icon);
@@ -619,11 +619,12 @@ const AdsbLayer = memo(function AdsbLayer({
     <>
       {contacts.map((ac) => {
         const selected = selectedId === ac.id;
+        const emphasized = isPreviewId(ac.id);
         const tick =
           ac.trackDeg != null
-            ? destinationPoint(ac, ac.trackDeg, selected ? 40 : 22)
+            ? destinationPoint(ac, ac.trackDeg, selected || emphasized ? 48 : 22)
             : null;
-        const color = ac.military ? "#fbbf24" : "#38bdf8";
+        const color = emphasized ? "#fb7185" : ac.military ? "#fbbf24" : "#38bdf8";
         return (
           <Fragment key={ac.id}>
           {tick ? (
@@ -634,15 +635,21 @@ const AdsbLayer = memo(function AdsbLayer({
               ]}
               pathOptions={{
                 color,
-                weight: selected ? 2 : 1,
-                opacity: selected ? 0.9 : 0.55,
+                weight: selected || emphasized ? 3 : 1,
+                opacity: selected || emphasized ? 0.95 : 0.55,
               }}
             />
           ) : null}
           <Marker
             position={[ac.latitude, ac.longitude]}
-            icon={aircraftIcon(ac.trackDeg, ac.military, ac.callsign, selected)}
-            zIndexOffset={selected ? 950 : 700}
+            icon={aircraftIcon(
+              ac.trackDeg,
+              ac.military,
+              ac.callsign,
+              selected,
+              emphasized,
+            )}
+            zIndexOffset={selected || emphasized ? 950 : 700}
             eventHandlers={{
               click: () =>
                 onSelect({
@@ -723,13 +730,14 @@ function shipIcon(
   return icon;
 }
 
-function launchIcon(selected: boolean) {
-  const color = selected ? "#e8eef6" : "#c4b5fd";
+function launchIcon(selected: boolean, emphasized = false) {
+  const color = selected ? "#e8eef6" : emphasized ? "#fb7185" : "#c4b5fd";
+  const size = emphasized ? 22 : 14;
   return L.divIcon({
-    className: "gsm-launch-icon",
-    html: `<div style="width:14px;height:14px;color:${color};font:700 12px/14px ui-monospace,monospace;text-shadow:0 0 6px #000">▲</div>`,
-    iconSize: [14, 14],
-    iconAnchor: [7, 7],
+    className: emphasized ? "gsm-launch-icon gsm-launch-pulse" : "gsm-launch-icon",
+    html: `<div style="width:${size}px;height:${size}px;color:${color};font:700 ${emphasized ? 18 : 12}px/${size}px ui-monospace,monospace;text-shadow:0 0 ${emphasized ? 10 : 6}px #000">▲</div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
   });
 }
 
@@ -898,12 +906,13 @@ function LaunchesLayer({
     <>
       {contacts.map((ln) => {
         const selected = selectedId === ln.id;
+        const emphasized = isPreviewId(ln.id);
         return (
           <Marker
             key={ln.id}
             position={[ln.latitude, ln.longitude]}
-            icon={launchIcon(selected)}
-            zIndexOffset={selected ? 960 : 720}
+            icon={launchIcon(selected, emphasized)}
+            zIndexOffset={selected || emphasized ? 960 : 720}
             eventHandlers={{
               click: () =>
                 onSelect({

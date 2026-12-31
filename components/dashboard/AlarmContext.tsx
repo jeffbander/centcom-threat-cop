@@ -20,7 +20,6 @@ import {
   saveAlertPrefs,
 } from "@/lib/alertPrefs";
 import {
-  PREVIEW_FOCUS,
   buildPreviewOverlay,
   previewStepAt,
   type PreviewLevel,
@@ -141,10 +140,11 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
     setPreviewElapsedMs(0);
     setPreviewActive(true);
     setNow(Date.now());
+    const armed = previewStepAt(0);
     requestMapFocus(
-      PREVIEW_FOCUS.latitude,
-      PREVIEW_FOCUS.longitude,
-      PREVIEW_FOCUS.zoom,
+      armed.focus.latitude,
+      armed.focus.longitude,
+      armed.focus.zoom,
     );
   }, [requestMapFocus]);
 
@@ -160,7 +160,13 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
     (alarm: LiveAlarm) => {
       if (previewActive) return;
       setLiveAlarm(alarm);
-      play(alarm.level === "launch" ? "launch" : alarm.level === "high" ? "high" : "system");
+      play(
+        alarm.level === "launch"
+          ? "launch"
+          : alarm.level === "high"
+            ? "klaxon"
+            : "system",
+      );
       if (liveTimer.current) clearTimeout(liveTimer.current);
       liveTimer.current = setTimeout(() => {
         setLiveAlarm(null);
@@ -187,7 +193,8 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
     if (lastPreviewStep.current === step.id) return;
     lastPreviewStep.current = step.id;
     play(step.sound);
-  }, [previewActive, previewElapsedMs, play]);
+    requestMapFocus(step.focus.latitude, step.focus.longitude, step.focus.zoom);
+  }, [previewActive, previewElapsedMs, play, requestMapFocus]);
 
   useEffect(() => {
     return () => {

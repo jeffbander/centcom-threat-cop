@@ -41,7 +41,7 @@ const STEP_DEFS: Array<{ id: string; label: string; detail: string; ms: number }
   {
     id: "policy",
     label: "Policy & classification gate",
-    detail: "CUI / SENSITIVE handling · need-to-know · audit trail",
+    detail: "Access policy · need-to-know · audit trail",
     ms: 1100,
   },
   {
@@ -125,11 +125,6 @@ export function SecureAccessGate({ onComplete }: { onComplete: () => void }) {
 
   return (
     <div className="gsm-secure-gate min-h-screen flex flex-col text-[var(--text)]">
-      {/* Top classification banner */}
-      <div className="gsm-class-banner bg-[#5c1a1a] text-[#ffcccc] text-center text-[11px] sm:text-xs font-bold uppercase tracking-[0.25em] py-1.5 border-b-2 border-[#c9a227]">
-        ★ Sensitive // Controlled Unclassified Information // Not For Public Release ★
-      </div>
-
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-8 max-w-3xl mx-auto w-full">
         <DoDStyleBanner className="mb-6" />
 
@@ -267,16 +262,11 @@ export function SecureAccessGate({ onComplete }: { onComplete: () => void }) {
               Enter Threat COP — Sensitive System
             </button>
             <p className="text-[10px] text-center text-[var(--text-faint)] max-w-sm">
-              By continuing you acknowledge continuous monitoring. Biometric and
-              location checks are presented for access control UX; no biometric
-              templates are stored by this application.
+              By continuing you acknowledge continuous monitoring of this
+              terminal.
             </p>
           </div>
         )}
-      </div>
-
-      <div className="gsm-class-banner bg-[#5c1a1a] text-[#ffcccc] text-center text-[10px] font-bold uppercase tracking-[0.2em] py-1.5 border-t-2 border-[#c9a227]">
-        ★ End of sensitive access portal · U.S. Central Command Threat COP ★
       </div>
     </div>
   );

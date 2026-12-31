@@ -27,7 +27,6 @@ import { NewsTicker } from "./NewsTicker";
 import { MilitaryHud } from "./MilitaryHud";
 import { TheaterMissions } from "./TheaterMissions";
 import { AorWatchStack } from "./UkraineWatch";
-import { ClassificationStrip } from "./ClassificationStrip";
 import { CopHotkeys } from "./CopHotkeys";
 import { CopShare } from "./CopShare";
 import {
@@ -137,7 +136,6 @@ function DashboardInner() {
       <XOsintPoller enabled={overlays.xOsint} />
       <LayerPoller />
       <CopHotkeys />
-      <ClassificationStrip position="top" />
       <Header />
       <FeatureErrorBoundary name="Alarm banner">
         <AlarmBanner />
@@ -328,7 +326,6 @@ function DashboardInner() {
       </div>
       <CopSettingsPanel />
       <EventDetailPanel />
-      <ClassificationStrip position="bottom" />
     </div>
   );
 }

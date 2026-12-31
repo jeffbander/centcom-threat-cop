@@ -206,7 +206,7 @@ function SettingsForm({
           </p>
           <p className="mt-2">
             <strong className="text-[#f97316]">Thermals</strong> are NASA FIRMS
-            heat pixels (fires, flares, explosions). Public heat, not targeting.
+            heat pixels (fires, flares, explosions).
             FRP is megawatts. Click a MW value to inspect. 24h vs prior 24h is
             whether heat is up or down vs yesterday.
           </p>

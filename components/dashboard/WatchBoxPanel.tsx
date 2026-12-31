@@ -67,16 +67,17 @@ export function WatchBoxPanel({
         </p>
       ) : null}
       {alerts.length > 0 ? (
-        <ul className="max-h-24 overflow-y-auto gsm-scroll divide-y divide-[var(--border)]">
-          {alerts.slice(0, 8).map((alert) => (
+        <ul className="max-h-36 overflow-y-auto gsm-scroll divide-y divide-[var(--border)]">
+          {alerts.slice(0, 12).map((alert) => (
             <li key={alert.id} className="flex items-start gap-1 px-2 py-1">
               <button
                 type="button"
                 className="flex-1 text-left text-[10px] text-[var(--critical)]"
                 onClick={() => onFocusAlert(alert)}
               >
-                {alert.boxName}: {alert.hit.kind.toUpperCase()} {alert.hit.title}{" "}
-                entered
+                {alert.hit.kind === "news"
+                  ? `${alert.boxName}: ${alert.hit.title}`
+                  : `${alert.boxName}: ${alert.hit.kind.toUpperCase()} ${alert.hit.title} entered`}
               </button>
               <button
                 type="button"

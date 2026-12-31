@@ -27,7 +27,7 @@ Then:
 
 1. Open the app and complete Clerk setup if prompted.
 2. Create a Clerk JWT template named **`convex`** and set `CLERK_JWT_ISSUER_DOMAIN` on the Convex deployment.
-3. Sign in — the first load seeds **clearly labeled demo data** via the synthetic provider.
+3. Sign in — the first load seeds seed events via the synthetic provider until live feeds populate.
 
 ## Scripts
 
@@ -58,8 +58,8 @@ The COP map already plots public ADS-B aircraft and AIS vessels. Analysts can al
 - Switch the COP to **Globe** for a live orthographic Earth that plots the same aircraft, ships, and public cameras. Drag to rotate; click a marker or the disk to inspect. **Leaflet map** returns to the existing 2D COP.
 - Scrub or replay the **Ops timeline** to tie aircraft, ships, public cameras, quakes, fires, and news to the same place and minute. The map jumps to that moment.
 - **Draw area** to save a watch box. The COP alerts when a public track, fire, or event enters it.
-- **Enable audio** after a click, then **Mute** / volume persist in this browser. Distinct Web Audio tones cover launch detected, high-severity watch-box alerts, and a lower system tone. Nothing plays on page load.
-- **Preview / drill** walks a clearly labeled simulated launch-detected scenario on the banner, map, watch-box list, and ops timeline. Stop preview to clear it. Preview never writes Convex tracks or watch boxes.
+- **Enable audio** after a click, then **Mute** / volume persist in this browser. Distinct Web Audio tones cover a layered launch siren, klaxon, high-severity track alerts, sensor ping, pad status, and a lower system tone. Nothing plays on page load.
+- **Launch watch** walks a timed launch-detected scenario: sensor picture, several tracks, watch-box entries, pad status, and a launch climax on the banner, map, watch-box list, and ops timeline. Stand down to clear it. Sample contacts stay in the browser and never write Convex tracks or watch boxes.
 
 Public cameras only. No covert capture, private feeds, or credential bypass.
 
@@ -100,4 +100,4 @@ Do not treat a green Vercel build as verified production behavior. Confirm the p
 
 ## License / product boundary
 
-Prototype for MSWlab.ai. Demo data must remain labeled. Generated summaries are never verified facts.
+Prototype for MSWlab.ai. Generated summaries are never verified facts.
