@@ -197,7 +197,7 @@ export function explainFirms(
     siteLine,
     clusterLine,
     patternLine(d.latitude, d.longitude, d.frp, when === "night"),
-    `Acquired ${formatRelativeTime(d.acquiredAt, now)}. Nearby news is listed when a headline names this place.`,
+    `Acquired ${formatRelativeTime(d.acquiredAt, now)}. Loaded news within 25 km of this pixel is listed with the detection.`,
   ]
     .filter(Boolean)
     .join(" ");

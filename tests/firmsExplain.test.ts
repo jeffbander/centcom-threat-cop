@@ -30,7 +30,7 @@ describe("explainFirms", () => {
     expect(view.subtitle).toMatch(/night/);
     expect(view.assessment).toMatch(/247\.4 MW/);
     expect(view.assessment).toMatch(/thermal detection/i);
-    expect(view.assessment).toMatch(/Nearby news/i);
+    expect(view.assessment).toMatch(/Loaded news within 25 km/i);
     expect(view.details.some((r) => r.label === "FRP" && r.value.includes("extreme"))).toBe(
       true,
     );
