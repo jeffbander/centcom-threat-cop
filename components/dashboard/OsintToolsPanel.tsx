@@ -233,7 +233,7 @@ export function OsintToolsPanel() {
                       : "Sun below horizon — no usable shadow."}{" "}
                     <span className="text-[var(--text-faint)]">
                       {formatUtcHm(when)} · UTC{offsetHours >= 0 ? "+" : ""}
-                      {offsetHours} approx. Estimate only, not a forensic clock.
+                      {offsetHours} approx.
                     </span>
                   </p>
                 ) : null}

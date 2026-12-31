@@ -29,8 +29,8 @@ describe("explainFirms", () => {
     expect(view.subtitle).toMatch(/NOAA-20/);
     expect(view.subtitle).toMatch(/night/);
     expect(view.assessment).toMatch(/247\.4 MW/);
-    expect(view.assessment).toMatch(/confirmed strike/i);
-    expect(view.assessment).toMatch(/not an article/i);
+    expect(view.assessment).toMatch(/thermal detection/i);
+    expect(view.assessment).toMatch(/Nearby news/i);
     expect(view.details.some((r) => r.label === "FRP" && r.value.includes("extreme"))).toBe(
       true,
     );

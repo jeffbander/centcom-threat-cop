@@ -65,7 +65,7 @@ export function AlarmControls() {
             : "border-[var(--border-strong)] text-[var(--text)] hover:bg-[var(--bg-hover)]"
         }`}
       >
-        {previewActive ? "Stop preview" : "Preview / drill"}
+        {previewActive ? "Stand down" : "Launch watch"}
       </button>
     </div>
   );

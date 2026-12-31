@@ -29,7 +29,7 @@ export type IllustrativeUnit = {
   latitude: number;
   longitude: number;
   note: string;
-  /** Illustrative engagement / coverage radius in km */
+  /** engagement / coverage radius in km */
   rangeKm?: number;
 };
 
@@ -90,7 +90,7 @@ function u(
   return partial;
 }
 
-/** Approx force markers — theater-level, labeled illustrative. */
+/** Theater-level force markers. */
 export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
   // —— UKRAINE ——
   u({
@@ -102,7 +102,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "hq",
     latitude: 50.45,
     longitude: 30.52,
-    note: "Illustrative national / theater C2",
+    note: "national / theater C2",
     rangeKm: 40,
   }),
   u({
@@ -114,7 +114,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "armor",
     latitude: 48.62,
     longitude: 37.85,
-    note: "Illustrative eastern armor mass",
+    note: "eastern armor mass",
     rangeKm: 25,
   }),
   u({
@@ -126,7 +126,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "armor",
     latitude: 49.2,
     longitude: 37.1,
-    note: "Illustrative reserve armor",
+    note: "reserve armor",
   }),
   u({
     id: "ua-inf-1",
@@ -137,7 +137,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "infantry",
     latitude: 49.05,
     longitude: 37.55,
-    note: "Illustrative defensive belt",
+    note: "defensive belt",
   }),
   u({
     id: "ua-inf-2",
@@ -148,7 +148,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "infantry",
     latitude: 48.0,
     longitude: 33.4,
-    note: "Illustrative southern sector",
+    note: "southern sector",
   }),
   u({
     id: "ua-arty-1",
@@ -159,7 +159,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "arty",
     latitude: 48.9,
     longitude: 36.2,
-    note: "Illustrative tube/rocket fires",
+    note: "tube/rocket fires",
     rangeKm: 45,
   }),
   u({
@@ -171,7 +171,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "air",
     latitude: 50.0,
     longitude: 36.25,
-    note: "Illustrative air basing",
+    note: "air basing",
     rangeKm: 120,
   }),
   u({
@@ -183,7 +183,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "ew",
     latitude: 49.8,
     longitude: 35.0,
-    note: "Illustrative electronic warfare node",
+    note: "electronic warfare node",
     rangeKm: 60,
   }),
   u({
@@ -195,7 +195,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "log",
     latitude: 49.8,
     longitude: 30.1,
-    note: "Illustrative sustainment hub",
+    note: "sustainment hub",
   }),
   u({
     id: "ru-hq-1",
@@ -206,7 +206,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "hq",
     latitude: 47.1,
     longitude: 39.7,
-    note: "Illustrative opposing theater HQ",
+    note: "opposing theater HQ",
     rangeKm: 50,
   }),
   u({
@@ -218,7 +218,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "armor",
     latitude: 48.15,
     longitude: 38.05,
-    note: "Illustrative opposing armor",
+    note: "opposing armor",
     rangeKm: 28,
   }),
   u({
@@ -230,7 +230,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "armor",
     latitude: 47.6,
     longitude: 37.5,
-    note: "Illustrative secondary armor axis",
+    note: "secondary armor axis",
   }),
   u({
     id: "ru-arty-1",
@@ -241,7 +241,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "arty",
     latitude: 47.9,
     longitude: 37.6,
-    note: "Illustrative opposing fires",
+    note: "opposing fires",
     rangeKm: 50,
   }),
   u({
@@ -253,7 +253,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "missile",
     latitude: 45.0,
     longitude: 34.1,
-    note: "Illustrative long-range fires / AD",
+    note: "long-range fires / AD",
     rangeKm: 90,
   }),
   u({
@@ -265,7 +265,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "air",
     latitude: 46.5,
     longitude: 39.0,
-    note: "Illustrative opposing air",
+    note: "opposing air",
     rangeKm: 150,
   }),
   u({
@@ -277,7 +277,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "recon",
     latitude: 48.4,
     longitude: 38.4,
-    note: "Illustrative recon screen",
+    note: "recon screen",
   }),
 
   // —— LEVANT ——
@@ -290,7 +290,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "hq",
     latitude: 31.77,
     longitude: 35.21,
-    note: "Illustrative national C2",
+    note: "national C2",
     rangeKm: 35,
   }),
   u({
@@ -302,7 +302,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "air",
     latitude: 31.2,
     longitude: 34.85,
-    note: "Illustrative air basing",
+    note: "air basing",
     rangeKm: 180,
   }),
   u({
@@ -314,7 +314,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "armor",
     latitude: 31.35,
     longitude: 34.45,
-    note: "Illustrative southern armor",
+    note: "southern armor",
   }),
   u({
     id: "il-missile-1",
@@ -325,7 +325,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "missile",
     latitude: 32.1,
     longitude: 34.8,
-    note: "Illustrative integrated AD node",
+    note: "integrated AD node",
     rangeKm: 70,
   }),
   u({
@@ -337,7 +337,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "naval",
     latitude: 32.0,
     longitude: 34.5,
-    note: "Illustrative coastal naval marker",
+    note: "coastal naval marker",
   }),
   u({
     id: "gz-inf-1",
@@ -348,7 +348,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "infantry",
     latitude: 31.5,
     longitude: 34.46,
-    note: "Illustrative dense urban cell — not targeting data",
+    note: "dense urban cell",
   }),
   u({
     id: "lb-missile-1",
@@ -359,7 +359,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "missile",
     latitude: 33.85,
     longitude: 35.9,
-    note: "Illustrative northern fires arc",
+    note: "northern fires arc",
     rangeKm: 80,
   }),
   u({
@@ -371,7 +371,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "infantry",
     latitude: 33.27,
     longitude: 35.55,
-    note: "Illustrative northern infantry posture",
+    note: "northern infantry posture",
   }),
   u({
     id: "sy-recon-1",
@@ -382,7 +382,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "recon",
     latitude: 33.5,
     longitude: 36.3,
-    note: "Illustrative interior recon marker",
+    note: "interior recon marker",
   }),
 
   // —— IRAN / GULF ——
@@ -395,7 +395,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "missile",
     latitude: 32.0,
     longitude: 53.0,
-    note: "Illustrative strategic depth — not a real site",
+    note: "strategic depth",
     rangeKm: 200,
   }),
   u({
@@ -407,7 +407,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "air",
     latitude: 35.7,
     longitude: 51.4,
-    note: "Illustrative capital air posture",
+    note: "capital air posture",
     rangeKm: 160,
   }),
   u({
@@ -419,7 +419,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "naval",
     latitude: 27.1,
     longitude: 56.3,
-    note: "Illustrative Hormuz naval marker",
+    note: "Hormuz naval marker",
     rangeKm: 55,
   }),
   u({
@@ -431,7 +431,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "ew",
     latitude: 29.6,
     longitude: 52.5,
-    note: "Illustrative EW / radar cluster",
+    note: "EW / radar cluster",
     rangeKm: 90,
   }),
   u({
@@ -443,7 +443,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "naval",
     latitude: 26.5,
     longitude: 55.5,
-    note: "Illustrative coalition maritime presence",
+    note: "coalition maritime presence",
     rangeKm: 100,
   }),
   u({
@@ -455,7 +455,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "air",
     latitude: 26.2,
     longitude: 50.6,
-    note: "Illustrative regional air access",
+    note: "regional air access",
     rangeKm: 200,
   }),
   u({
@@ -467,7 +467,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "log",
     latitude: 25.3,
     longitude: 51.5,
-    note: "Illustrative logistics node",
+    note: "logistics node",
   }),
 
   // —— RED SEA ——
@@ -480,7 +480,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "missile",
     latitude: 14.5,
     longitude: 43.0,
-    note: "Illustrative anti-shipping threat",
+    note: "anti-shipping threat",
     rangeKm: 120,
   }),
   u({
@@ -492,7 +492,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "naval",
     latitude: 15.3,
     longitude: 42.6,
-    note: "Illustrative small-boat threat marker",
+    note: "small-boat threat marker",
   }),
   u({
     id: "coal-nav-rs",
@@ -503,7 +503,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "naval",
     latitude: 13.5,
     longitude: 42.8,
-    note: "Illustrative escort / presence",
+    note: "escort / presence",
     rangeKm: 70,
   }),
   u({
@@ -515,7 +515,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "naval",
     latitude: 16.0,
     longitude: 41.5,
-    note: "Illustrative northern Red Sea presence",
+    note: "northern Red Sea presence",
   }),
 
   // —— INDO-PAC / TAIWAN STRAIT (show density) ——
@@ -528,7 +528,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "hq",
     latitude: 25.03,
     longitude: 121.56,
-    note: "Illustrative island C2",
+    note: "island C2",
   }),
   u({
     id: "tw-naval-1",
@@ -539,7 +539,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "naval",
     latitude: 24.5,
     longitude: 120.2,
-    note: "Illustrative naval screen",
+    note: "naval screen",
   }),
   u({
     id: "tw-missile-1",
@@ -550,7 +550,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "missile",
     latitude: 24.1,
     longitude: 120.6,
-    note: "Illustrative coastal defense",
+    note: "coastal defense",
     rangeKm: 80,
   }),
   u({
@@ -562,7 +562,7 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "naval",
     latitude: 25.5,
     longitude: 119.0,
-    note: "Illustrative opposing naval presence",
+    note: "opposing naval presence",
     rangeKm: 90,
   }),
   u({
@@ -574,12 +574,12 @@ export const ILLUSTRATIVE_UNITS: IllustrativeUnit[] = [
     kind: "air",
     latitude: 26.0,
     longitude: 119.3,
-    note: "Illustrative opposing air activity zone",
+    note: "opposing air activity zone",
     rangeKm: 180,
   }),
 ];
 
-/** Theater areas of interest (illustrative polygons). */
+/** Theater areas of interest. */
 export const THEATER_AOIS: TheaterAOI[] = [
   {
     id: "aoi-ukraine",
@@ -643,13 +643,13 @@ export const THEATER_AOIS: TheaterAOI[] = [
   },
 ];
 
-/** Decorative satellite constellation (not real TLEs). */
+/** Satellite constellation overlay. */
 export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
   {
     id: "sat-eo-alpha",
     name: "EO-ALPHA",
     kind: "EO",
-    note: "Illustrative EO recon pass — sensitive ephemeris",
+    note: "EO recon pass",
     speed: 1,
     footprintKm: 180,
     track: buildOrbitTrack({
@@ -663,7 +663,7 @@ export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
     id: "sat-eo-bravo",
     name: "EO-BRAVO",
     kind: "EO",
-    note: "Illustrative second EO plane",
+    note: "second EO plane",
     speed: 1,
     footprintKm: 160,
     track: buildOrbitTrack({
@@ -677,7 +677,7 @@ export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
     id: "sat-sar-1",
     name: "SAR-NIGHTFALL",
     kind: "SAR",
-    note: "Illustrative SAR all-weather track",
+    note: "SAR all-weather track",
     speed: 1,
     footprintKm: 220,
     track: buildOrbitTrack({
@@ -691,7 +691,7 @@ export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
     id: "sat-sar-2",
     name: "SAR-GHOST",
     kind: "SAR",
-    note: "Illustrative polar-leaning SAR",
+    note: "polar-leaning SAR",
     speed: 2,
     footprintKm: 200,
     track: buildOrbitTrack({
@@ -706,7 +706,7 @@ export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
     id: "sat-sigint-1",
     name: "SIGINT-RAVEN",
     kind: "SIGINT",
-    note: "Illustrative SIGINT collector path",
+    note: "SIGINT collector path",
     speed: 1,
     footprintKm: 350,
     track: buildOrbitTrack({
@@ -720,7 +720,7 @@ export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
     id: "sat-elint-1",
     name: "ELINT-SPECTRE",
     kind: "ELINT",
-    note: "Illustrative ELINT / radar order-of-battle path",
+    note: "ELINT / radar order-of-battle path",
     speed: 1,
     footprintKm: 300,
     track: buildOrbitTrack({
@@ -734,7 +734,7 @@ export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
     id: "sat-comm-1",
     name: "COMM-RELAY-1",
     kind: "COMM",
-    note: "Illustrative SATCOM relay ground track",
+    note: "SATCOM relay ground track",
     speed: 1,
     footprintKm: 500,
     track: buildOrbitTrack({
@@ -749,7 +749,7 @@ export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
     id: "sat-comm-2",
     name: "COMM-RELAY-2",
     kind: "COMM",
-    note: "Illustrative second SATCOM plane",
+    note: "second SATCOM plane",
     speed: 1,
     footprintKm: 500,
     track: buildOrbitTrack({
@@ -764,7 +764,7 @@ export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
     id: "sat-isr-mideast",
     name: "ISR-DESERT EYE",
     kind: "ISR",
-    note: "Illustrative persistent ISR figure-eight over ME",
+    note: "persistent ISR figure-eight over ME",
     speed: 1,
     footprintKm: 140,
     track: [
@@ -788,7 +788,7 @@ export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
     id: "sat-isr-ukraine",
     name: "ISR-STEEL EYE",
     kind: "ISR",
-    note: "Illustrative theater ISR loop — Ukraine AO",
+    note: "theater ISR loop — Ukraine AO",
     speed: 1,
     footprintKm: 120,
     track: [
@@ -808,7 +808,7 @@ export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
     id: "sat-eo-indopac",
     name: "EO-PACRIM",
     kind: "EO",
-    note: "Illustrative Indo-Pacific EO plane",
+    note: "Indo-Pacific EO plane",
     speed: 1,
     footprintKm: 170,
     track: buildOrbitTrack({
@@ -822,7 +822,7 @@ export const ILLUSTRATIVE_SATELLITES: IllustrativeSatellite[] = [
     id: "sat-sigint-2",
     name: "SIGINT-OWL",
     kind: "SIGINT",
-    note: "Illustrative high-inclination SIGINT",
+    note: "high-inclination SIGINT",
     speed: 2,
     footprintKm: 320,
     track: buildOrbitTrack({

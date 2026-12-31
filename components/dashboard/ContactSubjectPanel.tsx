@@ -164,12 +164,11 @@ export function ContactSubjectPanel() {
       {selectedContact.kind === "firms" ? (
         <div className="mt-2">
           <p className="text-[9px] font-mono uppercase tracking-wide text-[var(--text-faint)]">
-            Loaded news within 25 km — coincidence, not a FIRMS article
+            Loaded news within 25 km
           </p>
           {nearby.events.filter((e) => e.distanceKm <= 25).length === 0 ? (
             <p className="text-[11px] text-[var(--text-muted)]">
-              No loaded news within 25 km of this pixel. Sitrep headlines below
-              are not about this detection.
+              No loaded news within 25 km of this pixel.
             </p>
           ) : (
             <ul>

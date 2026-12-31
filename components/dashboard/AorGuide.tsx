@@ -14,7 +14,7 @@ export function AorGuide({ compact = false }: { compact?: boolean }) {
         </p>
         <p className="mt-1">
           <span className="text-[#f97316]">Thermals</span> are NASA FIRMS heat
-          pixels (fires, flares, explosions) — public heat, not targeting. Click
+          pixels (fires, flares, explosions). Click
           a MW value to inspect. 24h vs prior 24h is the delta.
         </p>
       </div>
@@ -36,7 +36,7 @@ export function AorGuide({ compact = false }: { compact?: boolean }) {
       <p>
         <strong className="text-[#f97316]">Thermals</strong> are NASA FIRMS
         satellite heat detections — public fire/heat pixels from wildfire,
-        industry, flares, or strikes. They are not a targeting feed.{" "}
+        industry, flares, or strikes.{" "}
         <strong className="text-[var(--text)]">FRP</strong> is fire radiative
         power in megawatts; hotter detections sort first.
       </p>

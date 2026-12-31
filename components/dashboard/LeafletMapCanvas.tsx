@@ -123,9 +123,6 @@ function OsintInfraLayer() {
                   {cable.name}
                 </div>
                 <div className="text-[10px] opacity-70">{cable.note}</div>
-                <div className="text-[10px] uppercase tracking-wide mt-0.5">
-                  Approximate corridor · not the true cable
-                </div>
               </div>
             </Tooltip>
           </Polyline>

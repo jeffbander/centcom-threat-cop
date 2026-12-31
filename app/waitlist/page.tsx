@@ -13,10 +13,6 @@ export default function WaitlistPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#071018] text-[var(--text)]">
-      <div className="bg-[#5c1a1a] text-[#ffcccc] text-center text-[10px] sm:text-xs font-bold uppercase tracking-[0.22em] py-1.5 border-b border-[#8a2a2a]">
-        Unclassified // For Official Use Only
-      </div>
-
       <main className="flex-1 flex flex-col items-center px-6 py-10">
         <CentcomSeal size={88} className="mb-4" />
         <p className="text-[11px] uppercase tracking-[0.28em] text-[#c9a227] font-mono mb-2">
@@ -95,10 +91,6 @@ export default function WaitlistPage() {
           </Link>
         </p>
       </main>
-
-      <div className="bg-[#5c1a1a] text-[#ffcccc] text-center text-[10px] font-bold uppercase tracking-[0.22em] py-1.5 border-t border-[#8a2a2a]">
-        Unclassified // For Official Use Only
-      </div>
     </div>
   );
 }

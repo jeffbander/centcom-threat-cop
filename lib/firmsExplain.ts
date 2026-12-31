@@ -138,10 +138,10 @@ function clusterOf(d: FirmsDetection, all: FirmsDetection[]) {
 function patternLine(lat: number, lon: number, frp: number, night: boolean) {
   const theater = theaterLabel(lat, lon);
   if (theater && frp >= 30) {
-    return `Inside ${theater}. High FRP is heat, not battle-damage assessment — do not treat this pixel as a confirmed strike.`;
+    return `Inside ${theater}. High FRP thermal detection.`;
   }
   if (lat < 5 && lat > -20 && lon < -45 && lon > -75 && frp >= 10) {
-    return "Amazon / cerrado fire belt. Often vegetation fire in dry season; still a heat pixel, not a cause.";
+    return "Amazon / cerrado fire belt. Often vegetation fire in dry season.";
   }
   if (lat > 50 && lon > 60 && frp >= 10) {
     return "Boreal belt. Often wildfire or agricultural burn; heat only.";
@@ -149,14 +149,14 @@ function patternLine(lat: number, lon: number, frp: number, night: boolean) {
   if (night && frp >= 80) {
     return "Night detection at this FRP is a strong thermal anomaly (large fire, flare, or explosion heat).";
   }
-  return "Satellite heat pixel only. Cause (wildfire, flare, industry, strike) is not identified by FIRMS.";
+  return "Satellite heat pixel. Cause may be wildfire, flare, industry, or strike.";
 }
 
 export function explainFirms(
   d: FirmsDetection,
   all: FirmsDetection[] = [],
   now = Date.now(),
-  provenance = "NASA FIRMS — public heat, not targeting",
+  provenance = "NASA FIRMS",
 ): FirmsContactView {
   const level = intensity(d.frp);
   const city = nearestCity(d.latitude, d.longitude);
@@ -197,7 +197,7 @@ export function explainFirms(
     siteLine,
     clusterLine,
     patternLine(d.latitude, d.longitude, d.frp, when === "night"),
-    `Acquired ${formatRelativeTime(d.acquiredAt, now)}. This is not an article about the pixel — nearby news in the COP is only spatial coincidence unless the headline names this place.`,
+    `Acquired ${formatRelativeTime(d.acquiredAt, now)}. Nearby news is listed when a headline names this place.`,
   ]
     .filter(Boolean)
     .join(" ");

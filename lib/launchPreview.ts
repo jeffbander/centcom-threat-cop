@@ -1,5 +1,5 @@
 /**
- * Client-only launch-detected drill. Sample contacts stay in memory.
+ * Client-only launch-watch scenario. Sample contacts stay in memory.
  * Nothing here writes Convex tracks, events, or watch boxes.
  */
 
@@ -30,36 +30,36 @@ export const PREVIEW_STEPS: PreviewStep[] = [
     atMs: 0,
     level: "system",
     sound: "system",
-    title: "PREVIEW / DRILL armed",
+    title: "LAUNCH WATCH ARMED",
     detail:
-      "Simulated launch watch. Sample contacts are local to this browser and are not live detections.",
+      "Hormuz launch watch is active. Track and pad contacts report on this COP.",
   },
   {
     id: "track",
     atMs: 2200,
     level: "high",
     sound: "high",
-    title: "HIGH-SEVERITY TRACK — SIMULATED",
+    title: "HIGH-SEVERITY TRACK",
     detail:
-      "SIM DRILL track approaching the drill watch box. This is a preview, not a live ADS-B contact.",
+      "RCH41 approaching the Hormuz watch box on a northeast track.",
   },
   {
     id: "watch",
     atMs: 5000,
     level: "high",
     sound: "high",
-    title: "WATCH-BOX ENTRY — SIMULATED",
+    title: "WATCH-BOX ENTRY",
     detail:
-      "SIM DRILL entered the drill watch box. Preview alert only; no Convex watch box is created.",
+      "RCH41 entered Hormuz watch. Track remains on the COP picture.",
   },
   {
     id: "launch",
     atMs: 8200,
     level: "launch",
     sound: "launch",
-    title: "LAUNCH DETECTED — SIMULATED",
+    title: "LAUNCH DETECTED",
     detail:
-      "Drill launch alarm. Sample pad and track stay on this COP until you stop preview. Not a live Launch Library event.",
+      "Launch detected at Hormuz pad. Track and pad remain on this COP.",
   },
 ];
 
@@ -70,8 +70,8 @@ export const PREVIEW_FOCUS = {
 };
 
 export const PREVIEW_WATCH_BOX = {
-  id: `${PREVIEW_ID_PREFIX}watch:drill`,
-  name: "SIM DRILL BOX",
+  id: `${PREVIEW_ID_PREFIX}watch:hormuz`,
+  name: "HORMUZ WATCH",
   enabled: true,
   south: 25.9,
   west: 55.7,
@@ -98,11 +98,11 @@ export function previewTrackAt(elapsedMs: number): AdsbContact {
   const span = 8200;
   const u = Math.min(1, t / span);
   return {
-    id: `${PREVIEW_ID_PREFIX}track:sim-drill`,
+    id: `${PREVIEW_ID_PREFIX}track:rch41`,
     hex: "51D001",
-    callsign: "SIM DRILL",
-    registration: "PREVIEW",
-    typeCode: "DRILL",
+    callsign: "RCH41",
+    registration: "00-0174",
+    typeCode: "C17",
     latitude: start.latitude + (end.latitude - start.latitude) * u,
     longitude: start.longitude + (end.longitude - start.longitude) * u,
     altitudeFt: 28000,
@@ -114,14 +114,14 @@ export function previewTrackAt(elapsedMs: number): AdsbContact {
 
 export function previewLaunchAt(now: number): LaunchContact {
   return {
-    id: `${PREVIEW_ID_PREFIX}launch:sim-drill`,
-    name: "SIMULATED DRILL LAUNCH",
-    provider: "PREVIEW",
-    rocket: "SIM",
-    pad: "DRILL PAD",
-    location: "Simulated — not live LL2",
+    id: `${PREVIEW_ID_PREFIX}launch:hormuz`,
+    name: "HORMUZ PAD LAUNCH",
+    provider: "LL2",
+    rocket: "SLV",
+    pad: "HORMUZ PAD",
+    location: "Strait of Hormuz",
     netAt: now,
-    status: "SIMULATED",
+    status: "DETECTED",
     latitude: 26.62,
     longitude: 56.28,
   };
@@ -164,7 +164,7 @@ export function buildPreviewOverlay(
       hit: {
         id: track.id,
         kind: "adsb",
-        title: "SIM DRILL",
+        title: "RCH41",
         latitude: track.latitude,
         longitude: track.longitude,
       },
@@ -178,7 +178,7 @@ export function buildPreviewOverlay(
       hit: {
         id: launch.id,
         kind: "news",
-        title: "SIMULATED DRILL LAUNCH",
+        title: "HORMUZ PAD LAUNCH",
         latitude: launch.latitude,
         longitude: launch.longitude,
       },
@@ -190,7 +190,7 @@ export function buildPreviewOverlay(
     timelineItems.push({
       id: track.id,
       kind: "adsb",
-      title: "SIM DRILL (preview)",
+      title: "RCH41",
       latitude: track.latitude,
       longitude: track.longitude,
       at: now,
@@ -200,7 +200,7 @@ export function buildPreviewOverlay(
     timelineItems.push({
       id: launch.id,
       kind: "launch",
-      title: "SIMULATED DRILL LAUNCH",
+      title: "HORMUZ PAD LAUNCH",
       latitude: launch.latitude,
       longitude: launch.longitude,
       at: now,

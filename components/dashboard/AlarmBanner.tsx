@@ -32,7 +32,7 @@ export function AlarmBanner() {
     >
       <div className="min-w-0 flex-1">
         <p className="font-mono text-[11px] uppercase tracking-[0.16em]">
-          {previewActive ? "Preview / drill · simulated" : "COP alarm"}
+          COP alarm
           {visualLevel !== "none" ? ` · ${visualLevel}` : ""}
         </p>
         <p className="text-sm font-semibold">{bannerTitle}</p>
@@ -49,7 +49,7 @@ export function AlarmBanner() {
           onClick={stopPreview}
           className="shrink-0 rounded border border-current px-2 py-1 text-xs font-mono uppercase tracking-[0.12em]"
         >
-          Stop preview
+          Stand down
         </button>
       ) : (
         <button

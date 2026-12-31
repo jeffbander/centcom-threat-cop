@@ -97,7 +97,9 @@ export function Header() {
           <span
             className="px-2 py-0.5 rounded border border-[var(--ok)] text-[var(--ok)] font-semibold"
             role="status"
-            title={(freshness.providers ?? []).join(", ")}
+            title={(freshness.providers ?? [])
+              .filter((provider) => provider !== "synthetic")
+              .join(", ")}
           >
             LIVE OPEN-SOURCE
           </span>

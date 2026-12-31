@@ -151,7 +151,7 @@ export function mapCisaVulnerability(
     externalId: `cisa-kev-${cve.toLowerCase()}`,
     headline: clip(`CISA KEV: ${cve} — ${name}`, 500),
     summary: clip(
-      `${desc} Official CISA catalog entry. Map pin is CISA reporting location, not a victim site. Not a military cyber assessment.`,
+      `${desc} Official CISA catalog entry. Map pin is CISA reporting location.`,
       2000,
     ),
     category: "cybersecurity",
@@ -212,7 +212,7 @@ export function mapHealthRssItem(
     headline: clip(item.title, 500),
     summary: clip(
       item.description ||
-        `Public-health reporting from ${publisher}. Open-source disease monitoring — not clinical decision support.`,
+        `Public-health reporting from ${publisher}.`,
       2000,
     ),
     category: "public_health",
@@ -258,7 +258,7 @@ export function mapNewsRssItem(
     headline: clip(item.title, 500),
     summary: clip(
       item.description ||
-        `Open-source news from ${publisher}. Public reporting — not a verified intelligence judgment.`,
+        `Open-source news from ${publisher}.`,
       2000,
     ),
     category: "geopolitical",
@@ -326,7 +326,7 @@ export function mapNgaWarning(
       500,
     ),
     summary: clip(
-      `${text} Public NGA Maritime Safety Information — not a naval targeting product.`,
+      `${text} Public NGA Maritime Safety Information.`,
       2000,
     ),
     category: "transportation",
