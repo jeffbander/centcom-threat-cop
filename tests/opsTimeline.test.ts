@@ -165,4 +165,81 @@ describe("ops timeline", () => {
       filterByMoment(rows, NOW, false, (r) => r.at).map((r) => r.id),
     ).toEqual(["a"]);
   });
+
+  it("replays stored contacts that left the live snapshot", () => {
+    const tracks = [
+      {
+        contactId: "adsb:gone",
+        kind: "adsb" as const,
+        points: [{ t: NOW - 40 * 60_000, latitude: 24.5, longitude: 48.5 }],
+      },
+    ];
+    const replayed = contactsAtPlayhead(
+      [],
+      tracks,
+      NOW - 40 * 60_000,
+      false,
+      NOW,
+      (track, pos) => ({
+        id: track.contactId,
+        latitude: pos.latitude,
+        longitude: pos.longitude,
+        callsign: track.contactId,
+      }),
+    );
+    expect(replayed).toEqual([
+      {
+        id: "adsb:gone",
+        latitude: 24.5,
+        longitude: 48.5,
+        callsign: "adsb:gone",
+      },
+    ]);
+    const items = buildTimedItems({
+      now: NOW,
+      snapshotAt: NOW,
+      adsb: [],
+      ais: [],
+      quakes: [],
+      firms: [],
+      news: [],
+      tracks,
+    });
+    expect(items.some((i) => i.id === "adsb:gone" && i.latitude === 24.5)).toBe(
+      true,
+    );
+  });
+
+  it("timestamps ADS-B and AIS with their own snapshot times", () => {
+    const adsbAt = NOW - 2 * 60_000;
+    const aisAt = NOW - 5 * 60_000;
+    const items = buildTimedItems({
+      now: NOW,
+      snapshotAt: NOW,
+      adsbSnapshotAt: adsbAt,
+      aisSnapshotAt: aisAt,
+      adsb: [
+        {
+          id: "adsb:abc",
+          callsign: "RCH1",
+          latitude: 26,
+          longitude: 50,
+        },
+      ],
+      ais: [
+        {
+          id: "ais:123",
+          name: "SEA1",
+          latitude: 25,
+          longitude: 51,
+        },
+      ],
+      quakes: [],
+      firms: [],
+      news: [],
+      tracks: [],
+    });
+    expect(items.find((i) => i.id === "adsb:abc")?.at).toBe(adsbAt);
+    expect(items.find((i) => i.id === "ais:123")?.at).toBe(aisAt);
+  });
 });

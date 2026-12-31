@@ -12,6 +12,7 @@ import { Header } from "./Header";
 import { CopSettingsPanel } from "./CopSettingsPanel";
 import { OverviewBar } from "./OverviewBar";
 import { EventMap } from "./EventMap";
+import { FeatureErrorBoundary } from "./FeatureErrorBoundary";
 import { IntelligenceFeed } from "./IntelligenceFeed";
 import { XOsintFeed } from "./XOsintFeed";
 import { XOsintPoller } from "./XOsintPoller";
@@ -220,6 +221,14 @@ function DashboardInner() {
       </div>
       {overlays.newsWire && <NewsTicker />}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+        <FeatureErrorBoundary
+          name="COP map"
+          fallback={
+            <div className="flex-1 flex items-center justify-center text-sm text-[var(--text-muted)]">
+              Map unavailable. Feeds on the right remain active.
+            </div>
+          }
+        >
         <EventMap
           showSatellites={overlays.satellites}
           showAois={overlays.aois}
@@ -232,9 +241,12 @@ function DashboardInner() {
           showAcled={overlays.acled}
           showWebcams={overlays.webcams}
         />
+        </FeatureErrorBoundary>
         <div className="w-full lg:w-[min(36vw,460px)] xl:w-[480px] shrink-0 flex flex-col min-h-0 border-l border-[var(--border)]">
           <div className="shrink-0 max-h-[28vh] overflow-y-auto gsm-scroll">
+            <FeatureErrorBoundary name="Contact inspector">
             <ContactSubjectPanel />
+            </FeatureErrorBoundary>
           </div>
           <SatelliteLinkStatus />
           <div
@@ -286,13 +298,21 @@ function DashboardInner() {
             id="cop-right-scroll"
             className="flex-1 min-h-0 overflow-y-auto gsm-scroll overscroll-contain"
           >
+            <FeatureErrorBoundary name="Theater watch">
             <AorWatchStack />
+            </FeatureErrorBoundary>
             {rightTab === "sitrep" ? (
+              <FeatureErrorBoundary name="Situation brief">
               <SituationBrief />
+              </FeatureErrorBoundary>
             ) : rightTab === "threat" ? (
+              <FeatureErrorBoundary name="Intelligence feed">
               <IntelligenceFeed />
+              </FeatureErrorBoundary>
             ) : overlays.xOsint ? (
+              <FeatureErrorBoundary name="X OSINT">
               <XOsintFeed />
+              </FeatureErrorBoundary>
             ) : (
               <p className="p-4 text-sm text-[var(--text-muted)]">
                 X OSINT layer hidden — enable in COP layers.

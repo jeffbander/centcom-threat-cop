@@ -5,6 +5,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { useSafeQuery } from "@/lib/useSafeQuery";
+import {
+  createLocalWatchBox,
+  loadLocalWatchBoxes,
+  removeLocalWatchBox,
+  saveLocalWatchBoxes,
+  setLocalWatchBoxEnabled,
+  type LocalWatchBox,
+} from "@/lib/localWatchBoxes";
 import {
   CATEGORY_LABELS,
   SEVERITY_LABELS,
@@ -56,6 +65,7 @@ import {
   type WatchHit,
 } from "@/lib/watchBoxes";
 import { OpsTimelineBar } from "./OpsTimelineBar";
+import { FeatureErrorBoundary } from "./FeatureErrorBoundary";
 import {
   WatchBoxPanel,
   type WatchAlert,
@@ -257,9 +267,22 @@ export function EventMap({
     layer: "acled",
     now: snapNow,
   });
-  const storedTracks = useQuery(api.tracks.listRecent, { now: snapNow });
-  const watchBoxRows = useQuery(api.watchBoxes.list);
-  const xPosts = useQuery(api.xFeed.listPosts, { limit: 40 });
+  const storedTracksQuery = useSafeQuery(
+    api.tracks.listRecent,
+    { now: snapNow },
+    [],
+  );
+  const watchBoxQuery = useSafeQuery(api.watchBoxes.list, {}, []);
+  const xPostsQuery = useSafeQuery(api.xFeed.listPosts, { limit: 40 }, []);
+  const storedTracks = storedTracksQuery.data;
+  const watchBoxRows = watchBoxQuery.unavailable
+    ? undefined
+    : watchBoxQuery.data;
+  const xPosts = xPostsQuery.data;
+  const [localBoxes, setLocalBoxes] = useState<LocalWatchBox[]>([]);
+  useEffect(() => {
+    setLocalBoxes(loadLocalWatchBoxes(window.localStorage));
+  }, []);
 
   const firmsDetections = useMemo((): FirmsDetection[] => {
     const recs = firmsSnap?.records;
@@ -455,6 +478,19 @@ export function EventMap({
         playheadMinute,
         timelineLive,
         adsbSnap?.fetchedAt ?? null,
+        (track, pos) => ({
+          id: track.contactId,
+          hex: track.contactId.replace(/^adsb:/, ""),
+          callsign: track.contactId,
+          registration: "",
+          typeCode: "",
+          latitude: pos.latitude,
+          longitude: pos.longitude,
+          altitudeFt: null,
+          groundSpeedKt: null,
+          trackDeg: null,
+          military: false,
+        }),
       ),
     [adsbContacts, tracks, playheadMinute, timelineLive, adsbSnap],
   );
@@ -466,6 +502,19 @@ export function EventMap({
         playheadMinute,
         timelineLive,
         aisSnap?.fetchedAt ?? null,
+        (track, pos) => ({
+          id: track.contactId,
+          mmsi: track.contactId.replace(/^ais:/, ""),
+          name: track.contactId,
+          shipType: null,
+          shipTypeLabel: "vessel",
+          latitude: pos.latitude,
+          longitude: pos.longitude,
+          sogKt: null,
+          cogDeg: null,
+          headingDeg: null,
+          navStatus: null,
+        }),
       ),
     [aisContacts, tracks, playheadMinute, timelineLive, aisSnap],
   );
@@ -509,7 +558,9 @@ export function EventMap({
     () =>
       buildTimedItems({
         now: snapNow,
-        snapshotAt: adsbSnap?.fetchedAt ?? aisSnap?.fetchedAt ?? snapNow,
+        snapshotAt: snapNow,
+        adsbSnapshotAt: adsbSnap?.fetchedAt ?? null,
+        aisSnapshotAt: aisSnap?.fetchedAt ?? null,
         adsb: adsbContacts,
         ais: aisContacts,
         quakes: quakeContacts,
@@ -593,10 +644,12 @@ export function EventMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playheadMinute, timelineLive]);
 
-  const boxes = (watchBoxRows ?? []) as WatchBoxRow[];
+  const boxes: WatchBoxRow[] = watchBoxQuery.unavailable
+    ? localBoxes
+    : ((watchBoxRows ?? []) as WatchBoxRow[]);
   const watchHits = useMemo((): WatchHit[] => {
     const hits: WatchHit[] = [];
-    for (const a of displayedAdsb) {
+    for (const a of adsbContacts) {
       hits.push({
         id: a.id,
         kind: "adsb",
@@ -605,7 +658,7 @@ export function EventMap({
         longitude: a.longitude,
       });
     }
-    for (const a of displayedAis) {
+    for (const a of aisContacts) {
       hits.push({
         id: a.id,
         kind: "ais",
@@ -614,7 +667,7 @@ export function EventMap({
         longitude: a.longitude,
       });
     }
-    for (const f of displayedFirms) {
+    for (const f of firmsDetections) {
       hits.push({
         id: f.id,
         kind: "firms",
@@ -623,7 +676,7 @@ export function EventMap({
         longitude: f.longitude,
       });
     }
-    for (const q of displayedQuakes) {
+    for (const q of quakeContacts) {
       hits.push({
         id: q.id,
         kind: "quake",
@@ -632,7 +685,7 @@ export function EventMap({
         longitude: q.longitude,
       });
     }
-    for (const e of displayedNews) {
+    for (const e of rows) {
       hits.push({
         id: String(e._id),
         kind: "news",
@@ -641,7 +694,7 @@ export function EventMap({
         longitude: e.longitude,
       });
     }
-    for (const a of displayedAcled) {
+    for (const a of acledContacts) {
       hits.push({
         id: a.id,
         kind: "acled",
@@ -652,16 +705,21 @@ export function EventMap({
     }
     return hits;
   }, [
-    displayedAdsb,
-    displayedAis,
-    displayedFirms,
-    displayedQuakes,
-    displayedNews,
-    displayedAcled,
+    adsbContacts,
+    aisContacts,
+    firmsDetections,
+    quakeContacts,
+    rows,
+    acledContacts,
   ]);
 
   useEffect(() => {
-    if (watchBoxRows === undefined || adsbSnap === undefined) return;
+    if (
+      (!watchBoxQuery.unavailable && watchBoxRows === undefined) ||
+      adsbSnap === undefined
+    ) {
+      return;
+    }
     const enabled = boxes.filter((b) => b.enabled);
     let next = occupancyRef.current;
     const fresh: WatchAlert[] = [];
@@ -684,7 +742,7 @@ export function EventMap({
     if (fresh.length) {
       setWatchAlerts((prev) => [...fresh, ...prev].slice(0, 20));
     }
-  }, [watchBoxRows, watchHits, adsbSnap]);
+  }, [watchBoxRows, watchHits, adsbSnap, watchBoxQuery.unavailable, boxes]);
 
   const alertingBoxIds = useMemo(() => {
     const ids = new Set<string>();
@@ -695,15 +753,33 @@ export function EventMap({
     return ids;
   }, [watchAlerts, boxes]);
 
+  const persistLocalBoxes = useCallback((next: LocalWatchBox[]) => {
+    setLocalBoxes(next);
+    saveLocalWatchBoxes(window.localStorage, next);
+  }, []);
+
   const onWatchBoxDrawn = useCallback(
     (box: { south: number; west: number; north: number; east: number }) => {
       setDrawingWatchBox(false);
+      const name = defaultWatchBoxName(boxes.length);
+      if (watchBoxQuery.unavailable) {
+        persistLocalBoxes(createLocalWatchBox(localBoxes, box, name));
+        return;
+      }
       void createWatchBox({
         ...box,
-        name: defaultWatchBoxName(boxes.length),
+        name,
+      }).catch(() => {
+        persistLocalBoxes(createLocalWatchBox(localBoxes, box, name));
       });
     },
-    [boxes.length, createWatchBox],
+    [
+      boxes.length,
+      createWatchBox,
+      localBoxes,
+      persistLocalBoxes,
+      watchBoxQuery.unavailable,
+    ],
   );
 
   const onSelect = (id: Id<"events">) => {
@@ -817,19 +893,42 @@ export function EventMap({
         <span className="gsm-map-north" aria-hidden>
           N
         </span>
+        <FeatureErrorBoundary name="Watch boxes">
         <WatchBoxPanel
           drawing={drawingWatchBox}
           boxes={boxes}
           alerts={watchAlerts}
+          storageNote={
+            watchBoxQuery.unavailable
+              ? "Saved on this browser until Convex watch-box functions are deployed."
+              : undefined
+          }
           onToggleDraw={() => {
             setMapSurface("map");
             setDrawingWatchBox((v) => !v);
           }}
           onToggleEnabled={(id, enabled) => {
-            void setWatchEnabled({ watchBoxId: id, enabled });
+            if (watchBoxQuery.unavailable || id.startsWith("local:")) {
+              persistLocalBoxes(setLocalWatchBoxEnabled(localBoxes, id, enabled));
+              return;
+            }
+            void setWatchEnabled({
+              watchBoxId: id as Id<"watchBoxes">,
+              enabled,
+            }).catch(() => {
+              persistLocalBoxes(setLocalWatchBoxEnabled(localBoxes, id, enabled));
+            });
           }}
           onRemove={(id) => {
-            void removeWatchBox({ watchBoxId: id });
+            if (watchBoxQuery.unavailable || id.startsWith("local:")) {
+              persistLocalBoxes(removeLocalWatchBox(localBoxes, id));
+              return;
+            }
+            void removeWatchBox({
+              watchBoxId: id as Id<"watchBoxes">,
+            }).catch(() => {
+              persistLocalBoxes(removeLocalWatchBox(localBoxes, id));
+            });
           }}
           onFocusAlert={(alert) => {
             requestMapFocus(alert.hit.latitude, alert.hit.longitude, 6);
@@ -838,6 +937,7 @@ export function EventMap({
             setWatchAlerts((prev) => prev.filter((a) => a.id !== id));
           }}
         />
+        </FeatureErrorBoundary>
         {showAdsb && (
           <TrackBoard
             contacts={displayedAdsb}
@@ -856,7 +956,9 @@ export function EventMap({
           selectedId={selectedContact?.id ?? null}
           onSelect={setSelectedContact}
         />
+        <FeatureErrorBoundary name="OSINT tools">
         <OsintToolsPanel />
+        </FeatureErrorBoundary>
         {showWebcams && webcamError ? (
           <div className="gsm-cam-status text-[10px] text-[var(--critical)]">
             {webcamError}
@@ -1004,6 +1106,13 @@ export function EventMap({
       {showList && (
         <AccessibleEventList events={rows} loading={events === undefined} compact />
       )}
+      {storedTracksQuery.unavailable ? (
+        <p className="px-2 py-1 text-[10px] font-mono text-[var(--text-muted)]">
+          Stored tracks unavailable. Timeline is using live snapshots and timed
+          events.
+        </p>
+      ) : null}
+      <FeatureErrorBoundary name="Ops timeline">
       <OpsTimelineBar
         now={snapNow}
         playhead={playheadMinute}
@@ -1045,6 +1154,7 @@ export function EventMap({
           });
         }}
       />
+      </FeatureErrorBoundary>
     </section>
   );
 }
