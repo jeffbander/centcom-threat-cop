@@ -64,7 +64,7 @@ export function MilitaryHud({
       : "NONE";
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1 border-b border-[var(--border)] bg-[#080c12] text-[10px] font-mono">
+    <div className="gsm-hud-bar">
       <span className="inline-flex items-center gap-1.5">
         <span
           className={`gsm-pulse-dot !w-1.5 !h-1.5 ${

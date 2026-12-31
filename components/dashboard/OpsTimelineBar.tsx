@@ -66,7 +66,7 @@ export function OpsTimelineBar({
         >
           {replaying ? "Pause" : "Replay"}
         </button>
-        <span className="ml-auto text-[var(--text-faint)] normal-case tracking-normal">
+        <span className="ml-auto hidden sm:inline text-[var(--text-faint)] normal-case tracking-normal">
           Aircraft · ships · cams · quakes · fires · news
         </span>
       </div>

@@ -27,7 +27,7 @@ export function NearbyRoster({
 }) {
   if (items.length === 0) return null;
   return (
-    <aside className="gsm-nearby-board hidden md:block" aria-label="Nearby contacts">
+    <aside className="gsm-nearby-board" aria-label="Nearby contacts">
       <p className="gsm-track-board-head">NEAR 250 KM · {items.length}</p>
       <ul className="divide-y divide-[var(--border)]">
         {items.map((n) => {

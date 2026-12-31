@@ -16,57 +16,69 @@ export function AlarmControls() {
   } = useAlarm();
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-2 text-xs font-mono"
-      aria-label="Alarm controls"
-    >
-      {!audioUnlocked ? (
+    <>
+      <div
+        className="gsm-header-cluster"
+        data-cluster="audio"
+        aria-label="Audio controls"
+      >
+        <span className="gsm-header-cluster-label">Audio</span>
+        {!audioUnlocked ? (
+          <button
+            type="button"
+            onClick={() => void enableAudio()}
+            className="rounded border border-[var(--high)] px-2 py-1 text-[var(--high)] hover:bg-[var(--high-wash)]"
+          >
+            Enable audio
+          </button>
+        ) : (
+          <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--ok)]">
+            Audio on
+          </span>
+        )}
         <button
           type="button"
-          onClick={() => void enableAudio()}
-          className="rounded border border-[var(--high)] px-2 py-1 text-[var(--high)] hover:bg-[var(--high-wash)]"
+          onClick={() => setMuted(!muted)}
+          aria-pressed={muted}
+          className="rounded border border-[var(--border)] px-2 py-1 text-[var(--text-muted)] hover:text-[var(--text)]"
         >
-          Enable audio
+          {muted ? "Unmute" : "Mute"}
         </button>
-      ) : (
-        <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--ok)]">
-          Audio on
-        </span>
-      )}
-      <button
-        type="button"
-        onClick={() => setMuted(!muted)}
-        aria-pressed={muted}
-        className="rounded border border-[var(--border)] px-2 py-1 text-[var(--text-muted)] hover:text-[var(--text)]"
+        <label className="flex items-center gap-1 text-[var(--text-muted)]">
+          <span className="sr-only">Alarm volume</span>
+          <span aria-hidden>Vol</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            className="w-16 accent-[var(--accent-dim)]"
+            aria-label="Alarm volume"
+          />
+        </label>
+      </div>
+
+      <div
+        className="gsm-header-cluster"
+        data-cluster="launch"
+        aria-label="Launch watch"
       >
-        {muted ? "Unmute" : "Mute"}
-      </button>
-      <label className="flex items-center gap-1 text-[var(--text-muted)]">
-        <span className="sr-only">Alarm volume</span>
-        <span aria-hidden>Vol</span>
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={volume}
-          onChange={(e) => setVolume(Number(e.target.value))}
-          className="w-16 accent-[var(--accent-dim)]"
-          aria-label="Alarm volume"
-        />
-      </label>
-      <button
-        type="button"
-        onClick={() => (previewActive ? stopPreview() : startPreview())}
-        aria-pressed={previewActive}
-        className={`rounded border px-2 py-1 uppercase tracking-[0.1em] ${
-          previewActive
-            ? "border-[var(--demo)] bg-[var(--demo-wash)] text-[var(--demo)]"
-            : "border-[var(--border-strong)] text-[var(--text)] hover:bg-[var(--bg-hover)]"
-        }`}
-      >
-        {previewActive ? "Stand down" : "Launch watch"}
-      </button>
-    </div>
+        <span className="gsm-header-cluster-label">Watch</span>
+        <button
+          type="button"
+          onClick={() => (previewActive ? stopPreview() : startPreview())}
+          aria-pressed={previewActive}
+          className={`rounded border px-2 py-1 uppercase tracking-[0.1em] ${
+            previewActive
+              ? "border-[var(--demo)] bg-[var(--demo-wash)] text-[var(--demo)]"
+              : "border-[var(--border-strong)] text-[var(--text)] hover:bg-[var(--bg-hover)]"
+          }`}
+        >
+          {previewActive ? "Stand down" : "Launch watch"}
+        </button>
+      </div>
+    </>
   );
 }

@@ -7,14 +7,14 @@ export function TheaterMissions() {
   const { requestMapFocus } = useDashboard();
   return (
     <div
-      className="flex flex-wrap items-center gap-1.5 px-2 py-1 border-b border-[var(--border)] bg-[#070b10] text-[10px] font-mono"
+      className="gsm-mission-scroll"
       role="group"
       aria-label="Theater missions"
     >
-      <span className="uppercase tracking-[0.14em] text-[var(--text-faint)] mr-1">
+      <span className="uppercase tracking-[0.14em] text-[var(--text-faint)] mr-1 shrink-0">
         Missions
       </span>
-      <span className="text-[var(--text-faint)] hidden lg:inline mr-1">
+      <span className="text-[var(--text-faint)] hidden xl:inline mr-1 shrink-0">
         1–{THEATER_MISSIONS.length} jump · 0 world · Esc clear
       </span>
       {THEATER_MISSIONS.map((m, i) => (
