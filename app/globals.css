@@ -516,3 +516,48 @@ body {
 .gsm-ops-timeline input[type="range"] {
   height: 14px;
 }
+
+.gsm-alarm-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gsm-alarm-system {
+  background: var(--info-wash);
+  color: var(--text);
+  border-color: var(--info);
+}
+
+.gsm-alarm-high {
+  background: var(--high-wash);
+  color: var(--high);
+  border-color: var(--high);
+  animation: gsm-alarm-flash 1.1s ease-in-out infinite;
+}
+
+.gsm-alarm-launch {
+  background: var(--critical-wash);
+  color: #fecaca;
+  border-color: var(--critical);
+  animation: gsm-alarm-flash 0.7s ease-in-out infinite;
+}
+
+@keyframes gsm-alarm-flash {
+  0%,
+  100% {
+    filter: brightness(1.12);
+  }
+  50% {
+    filter: brightness(0.82);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gsm-alarm-high,
+  .gsm-alarm-launch {
+    animation: none;
+  }
+}

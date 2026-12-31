@@ -7,6 +7,8 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { formatZuluDtg } from "@/lib/coords";
 import { useDashboard } from "./DashboardContext";
+import { AlarmControls } from "./AlarmControls";
+import { FeatureErrorBoundary } from "./FeatureErrorBoundary";
 import { trackProductEvent } from "@/lib/analytics";
 
 export function Header() {
@@ -116,6 +118,10 @@ export function Header() {
           className="w-full px-3 py-1.5 text-sm rounded-[var(--radius)] bg-[var(--bg)] border border-[var(--border)] text-[var(--text)] placeholder:text-[var(--text-faint)]"
         />
       </div>
+
+      <FeatureErrorBoundary name="Alarm controls">
+        <AlarmControls />
+      </FeatureErrorBoundary>
 
       <nav className="flex items-center gap-2 text-sm" aria-label="Primary">
         <Link
