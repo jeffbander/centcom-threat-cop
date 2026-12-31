@@ -628,8 +628,8 @@ export function EventMap({
     [timelineItems, webcamContacts, playheadMinute],
   );
   const mapAdsb = useMemo(() => {
-    if (!previewOverlay?.track) return displayedAdsb;
-    return [...displayedAdsb, previewOverlay.track];
+    if (!previewOverlay?.tracks.length) return displayedAdsb;
+    return [...displayedAdsb, ...previewOverlay.tracks];
   }, [displayedAdsb, previewOverlay]);
   const mapLaunches = useMemo(() => {
     if (!previewOverlay?.launch) return launchContacts;
@@ -947,7 +947,13 @@ export function EventMap({
         </div>
       </div>
 
-      <div className="relative flex-1 min-h-0 gsm-map-shell">
+      <div
+        className={`relative flex-1 min-h-0 gsm-map-shell${
+          previewOverlay
+            ? ` gsm-map-watch gsm-map-watch-${previewOverlay.step.level}`
+            : ""
+        }`}
+      >
         <span className="gsm-map-corner gsm-map-corner-tl" aria-hidden />
         <span className="gsm-map-corner gsm-map-corner-tr" aria-hidden />
         <span className="gsm-map-corner gsm-map-corner-bl" aria-hidden />
@@ -1000,7 +1006,7 @@ export function EventMap({
           }}
         />
         </FeatureErrorBoundary>
-        {(showAdsb || Boolean(previewOverlay?.track)) && (
+        {(showAdsb || Boolean(previewOverlay?.tracks.length)) && (
           <TrackBoard
             contacts={mapAdsb}
             selectedId={
@@ -1052,7 +1058,7 @@ export function EventMap({
                 adsbContacts={mapAdsb}
                 aisContacts={displayedAis}
                 webcamContacts={webcamContacts}
-                showAdsb={showAdsb || Boolean(previewOverlay?.track)}
+                showAdsb={showAdsb || Boolean(previewOverlay?.tracks.length)}
                 showAis={showAis}
                 showWebcams={showWebcams}
                 selectedContact={selectedContact}
@@ -1088,7 +1094,7 @@ export function EventMap({
               showAois={showAois}
               showOsintInfra={showOsintInfra}
               showFirms={showFirms}
-              showAdsb={showAdsb || Boolean(previewOverlay?.track)}
+              showAdsb={showAdsb || Boolean(previewOverlay?.tracks.length)}
               showQuakes={showQuakes}
               showAis={showAis}
               showLaunches={showLaunches || Boolean(previewOverlay?.launch)}
