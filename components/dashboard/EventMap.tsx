@@ -611,8 +611,14 @@ export function EventMap({
   );
   const timelineItems = useMemo(() => {
     const extra = previewOverlay?.timelineItems;
-    return extra?.length ? [...timedItems, ...extra] : timedItems;
-  }, [timedItems, previewOverlay]);
+    if (!extra?.length) return timedItems;
+    // Stamp drill items onto the live playhead minute. snapNow can lag by up
+    // to 15s, so raw Date.now() samples would miss the current timeline bucket.
+    return [
+      ...timedItems,
+      ...extra.map((item) => ({ ...item, at: playheadMinute })),
+    ];
+  }, [timedItems, previewOverlay, playheadMinute]);
   const timelineMarks = useMemo(
     () => uniqueMinuteMarks(timelineItems, snapNow),
     [timelineItems, snapNow],
