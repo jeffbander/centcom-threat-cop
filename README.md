@@ -12,7 +12,7 @@ Inspired by the interaction model of [WorldMonitor](https://github.com/koala73/w
 - Convex (schema, queries, mutations, crons, realtime)
 - Clerk authentication
 - Tailwind CSS (dark operational theme)
-- Vercel-ready (`next build`)
+- Vercel-ready (`next build`). Vercel does **not** deploy Convex functions or schema. After backend changes, run `npx convex deploy` against the production Convex deployment.
 
 ## Quick start
 
@@ -34,7 +34,7 @@ Then:
 | Script | Purpose |
 |--------|---------|
 | `npm run dev` | Convex + Next dev |
-| `npm run build` | Production Next build |
+| `npm run build` | Production Next build (does not deploy Convex) |
 | `npm run test` | Unit tests (Vitest) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
@@ -94,7 +94,7 @@ Posts are ranked by a simple **signal score** (military/conflict keywords + thea
 7. Production deployment **explicitly approved**  
 8. Production deployment verified  
 
-Do not treat a green Vercel build as verified production behavior.
+Do not treat a green Vercel build as verified production behavior. Confirm the production Convex deployment includes the functions and schema the frontend calls (`npx convex deploy`).
 
 ## License / product boundary
 

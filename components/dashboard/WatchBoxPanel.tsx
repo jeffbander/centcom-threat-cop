@@ -1,10 +1,9 @@
 "use client";
 
-import type { Id } from "@/convex/_generated/dataModel";
 import type { WatchHit } from "@/lib/watchBoxes";
 
 export type WatchBoxRow = {
-  _id: Id<"watchBoxes">;
+  _id: string;
   name: string;
   enabled: boolean;
   south: number;
@@ -24,6 +23,7 @@ export function WatchBoxPanel({
   drawing,
   boxes,
   alerts,
+  storageNote,
   onToggleDraw,
   onToggleEnabled,
   onRemove,
@@ -33,9 +33,10 @@ export function WatchBoxPanel({
   drawing: boolean;
   boxes: WatchBoxRow[];
   alerts: WatchAlert[];
+  storageNote?: string;
   onToggleDraw: () => void;
-  onToggleEnabled: (id: Id<"watchBoxes">, enabled: boolean) => void;
-  onRemove: (id: Id<"watchBoxes">) => void;
+  onToggleEnabled: (id: string, enabled: boolean) => void;
+  onRemove: (id: string) => void;
   onFocusAlert: (alert: WatchAlert) => void;
   onDismissAlert: (id: string) => void;
 }) {
@@ -58,6 +59,11 @@ export function WatchBoxPanel({
         <p className="px-2 py-1 text-[10px] text-[var(--text-muted)]">
           Drag a rectangle on the Leaflet map. Public tracks, fires, and events
           that enter it raise an alert.
+        </p>
+      ) : null}
+      {storageNote ? (
+        <p className="px-2 py-1 text-[10px] text-[var(--text-muted)]">
+          {storageNote}
         </p>
       ) : null}
       {alerts.length > 0 ? (

@@ -168,6 +168,8 @@ export function centroidOf(items: Array<{ latitude: number; longitude: number }>
 export type TimelineSources = {
   now: number;
   snapshotAt: number | null;
+  adsbSnapshotAt?: number | null;
+  aisSnapshotAt?: number | null;
   adsb: Array<{ id: string; callsign: string; latitude: number; longitude: number }>;
   ais: Array<{ id: string; name: string; latitude: number; longitude: number }>;
   quakes: Array<{ id: string; title: string; latitude: number; longitude: number; occurredAt: number }>;
@@ -176,24 +178,38 @@ export type TimelineSources = {
   tracks: StoredTrack[];
 };
 
+function pushTrackItems(
+  out: OpsItem[],
+  track: StoredTrack,
+  kind: "adsb" | "ais",
+  title: string,
+) {
+  for (const p of track.points) {
+    out.push({
+      id: track.contactId,
+      kind,
+      title,
+      latitude: p.latitude,
+      longitude: p.longitude,
+      at: p.t,
+    });
+  }
+}
+
 export function buildTimedItems(src: TimelineSources): OpsItem[] {
   const out: OpsItem[] = [];
-  const snapAt = src.snapshotAt ?? src.now;
+  const adsbSnapAt = src.adsbSnapshotAt ?? src.snapshotAt ?? src.now;
+  const aisSnapAt = src.aisSnapshotAt ?? src.snapshotAt ?? src.now;
   const tracksById = new Map(src.tracks.map((t) => [t.contactId, t]));
+  const liveAdsb = new Set(src.adsb.map((a) => a.id));
+  const liveAis = new Set(src.ais.map((a) => a.id));
+  const adsbTitle = new Map(src.adsb.map((a) => [a.id, a.callsign]));
+  const aisTitle = new Map(src.ais.map((a) => [a.id, a.name]));
 
   for (const a of src.adsb) {
     const track = tracksById.get(a.id);
     if (track?.points.length) {
-      for (const p of track.points) {
-        out.push({
-          id: a.id,
-          kind: "adsb",
-          title: a.callsign,
-          latitude: p.latitude,
-          longitude: p.longitude,
-          at: p.t,
-        });
-      }
+      pushTrackItems(out, track, "adsb", a.callsign);
     } else {
       out.push({
         id: a.id,
@@ -201,7 +217,7 @@ export function buildTimedItems(src: TimelineSources): OpsItem[] {
         title: a.callsign,
         latitude: a.latitude,
         longitude: a.longitude,
-        at: snapAt,
+        at: adsbSnapAt,
       });
     }
   }
@@ -209,16 +225,7 @@ export function buildTimedItems(src: TimelineSources): OpsItem[] {
   for (const a of src.ais) {
     const track = tracksById.get(a.id);
     if (track?.points.length) {
-      for (const p of track.points) {
-        out.push({
-          id: a.id,
-          kind: "ais",
-          title: a.name,
-          latitude: p.latitude,
-          longitude: p.longitude,
-          at: p.t,
-        });
-      }
+      pushTrackItems(out, track, "ais", a.name);
     } else {
       out.push({
         id: a.id,
@@ -226,8 +233,28 @@ export function buildTimedItems(src: TimelineSources): OpsItem[] {
         title: a.name,
         latitude: a.latitude,
         longitude: a.longitude,
-        at: snapAt,
+        at: aisSnapAt,
       });
+    }
+  }
+
+  for (const track of src.tracks) {
+    if (!track.points.length) continue;
+    if (track.kind === "adsb" && !liveAdsb.has(track.contactId)) {
+      pushTrackItems(
+        out,
+        track,
+        "adsb",
+        adsbTitle.get(track.contactId) ?? track.contactId,
+      );
+    }
+    if (track.kind === "ais" && !liveAis.has(track.contactId)) {
+      pushTrackItems(
+        out,
+        track,
+        "ais",
+        aisTitle.get(track.contactId) ?? track.contactId,
+      );
     }
   }
 
@@ -270,15 +297,18 @@ export function contactsAtPlayhead<T extends { id: string; latitude: number; lon
   playhead: number,
   liveMode: boolean,
   snapshotAt: number | null,
+  fromTrack?: (track: StoredTrack, pos: TrackSample) => T,
 ): T[] {
   if (liveMode) return live;
   const byId = new Map(tracks.map((t) => [t.contactId, t]));
   const out: T[] = [];
+  const seen = new Set<string>();
   for (const c of live) {
     const track = byId.get(c.id);
     const pos = track ? positionAtTime(track.points, playhead) : null;
     if (pos) {
       out.push({ ...c, latitude: pos.latitude, longitude: pos.longitude });
+      seen.add(c.id);
       continue;
     }
     if (
@@ -286,6 +316,15 @@ export function contactsAtPlayhead<T extends { id: string; latitude: number; lon
       Math.abs(snapshotAt - playhead) <= TRACK_SKEW_MS
     ) {
       out.push(c);
+      seen.add(c.id);
+    }
+  }
+  if (fromTrack) {
+    for (const track of tracks) {
+      if (seen.has(track.contactId)) continue;
+      const pos = positionAtTime(track.points, playhead);
+      if (!pos) continue;
+      out.push(fromTrack(track, pos));
     }
   }
   return out;
