@@ -438,6 +438,30 @@ function CursorHud({
   return null;
 }
 
+function MapSizeInvalidator() {
+  const map = useMap();
+
+  useEffect(() => {
+    const container = map.getContainer();
+    const invalidate = () => {
+      map.invalidateSize({ animate: false });
+    };
+    invalidate();
+    const observer = new ResizeObserver(() => {
+      invalidate();
+    });
+    observer.observe(container);
+    if (container.parentElement) observer.observe(container.parentElement);
+    window.addEventListener("resize", invalidate);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", invalidate);
+    };
+  }, [map]);
+
+  return null;
+}
+
 function FitOrFocus({
   events,
   selectedId,
@@ -1181,7 +1205,7 @@ function LeafletMapCanvas({
       zoom={3}
       minZoom={2}
       maxZoom={16}
-      className="gsm-leaflet-map h-full w-full min-h-[320px] z-0"
+      className="gsm-leaflet-map h-full w-full min-h-0 z-0"
       worldCopyJump
       scrollWheelZoom
     >
@@ -1204,6 +1228,7 @@ function LeafletMapCanvas({
         opacity={0.85}
       />
 
+      <MapSizeInvalidator />
       <FitOrFocus
         events={validEvents}
         selectedId={selectedEventId}

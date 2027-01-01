@@ -285,6 +285,7 @@ body {
 .gsm-leaflet-map {
   height: 100%;
   width: 100%;
+  min-height: 0;
   background: #0e1520;
   font: inherit;
   overflow: hidden;
@@ -401,10 +402,13 @@ body {
 }
 
 .gsm-layer-group {
-  display: inline-flex;
-  flex: 0 0 auto;
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
+  max-width: 100%;
+  min-width: 0;
   padding: 0.15rem 0.45rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -469,6 +473,18 @@ body {
   min-height: 0;
   min-width: 0;
   overflow: hidden;
+}
+
+@media (max-width: 1023px) {
+  .gsm-map-stage {
+    flex: 0 0 auto;
+    min-height: 280px;
+    overflow: visible;
+  }
+
+  .gsm-map-shell {
+    min-height: 220px;
+  }
 }
 
 .gsm-map-dock {
@@ -752,6 +768,12 @@ body {
   background: transparent;
   border: 0;
   box-shadow: none;
+}
+
+@media (max-width: 480px) {
+  .gsm-layer-group {
+    flex: 1 1 100%;
+  }
 }
 
 @media (max-width: 1023px) {

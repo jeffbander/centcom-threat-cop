@@ -873,7 +873,7 @@ export function EventMap({
 
   return (
     <section
-      className="flex-1 min-h-[320px] flex flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--bg)]"
+      className="flex-none lg:flex-1 min-h-[320px] flex flex-col overflow-visible lg:overflow-hidden border-r border-[var(--border)] bg-[var(--bg)]"
       aria-label="Event map"
     >
       <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[var(--border)] text-xs text-[var(--text-muted)] overflow-hidden">

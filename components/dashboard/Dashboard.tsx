@@ -223,7 +223,7 @@ function DashboardInner() {
         </div>
       </div>
       {overlays.newsWire && <NewsTicker />}
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
         <FeatureErrorBoundary
           name="COP map"
           fallback={
