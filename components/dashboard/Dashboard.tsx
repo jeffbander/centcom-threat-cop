@@ -11,6 +11,8 @@ import {
 import { Header } from "./Header";
 import { AlarmProvider } from "./AlarmContext";
 import { AlarmBanner } from "./AlarmBanner";
+import { AlertQueue } from "./AlertQueue";
+import { CommandPalette } from "./CommandPalette";
 import { CopSettingsPanel } from "./CopSettingsPanel";
 import { OverviewBar } from "./OverviewBar";
 import { EventMap } from "./EventMap";
@@ -140,6 +142,9 @@ function DashboardInner() {
       <FeatureErrorBoundary name="Alarm banner">
         <AlarmBanner />
       </FeatureErrorBoundary>
+      <FeatureErrorBoundary name="Alert queue">
+        <AlertQueue />
+      </FeatureErrorBoundary>
       {overlays.milHud ? (
         <MilitaryHud
           firmsCount={firmsSnap?.recordsReceived ?? 0}
@@ -246,7 +251,7 @@ function DashboardInner() {
         />
         </FeatureErrorBoundary>
         <div className="gsm-right-rail">
-          <div className="shrink-0 max-h-[22vh] overflow-y-auto gsm-scroll border-b border-[var(--border)]">
+          <div className="gsm-dossier-slot gsm-scroll">
             <FeatureErrorBoundary name="Contact inspector">
             <ContactSubjectPanel />
             </FeatureErrorBoundary>
@@ -322,6 +327,14 @@ function DashboardInner() {
       </div>
       <CopSettingsPanel />
       <EventDetailPanel />
+      <FeatureErrorBoundary name="Command palette">
+        <CommandPalette
+          overlays={overlays}
+          onToggleLayer={(key) =>
+            setOverlays((prev) => ({ ...prev, [key]: !prev[key] }))
+          }
+        />
+      </FeatureErrorBoundary>
     </div>
   );
 }

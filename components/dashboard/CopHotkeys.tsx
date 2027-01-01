@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { THEATER_MISSIONS } from "@/lib/theaters";
 import { useDashboard } from "./DashboardContext";
+import { useOptionalAlarm } from "./AlarmContext";
 
 function isTypingTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -15,7 +16,7 @@ function isTypingTarget(el: EventTarget | null): boolean {
   );
 }
 
-/** 1–5 jump theaters, 0 world, Esc clears subject. */
+/** 1–5 jump theaters, 0 world, Esc clears subject. M/W/S and Ctrl+K run the desk. */
 export function CopHotkeys() {
   const {
     requestMapFocus,
@@ -23,11 +24,26 @@ export function CopHotkeys() {
     setSelectedEventId,
     settingsOpen,
     setSettingsOpen,
+    paletteOpen,
+    setPaletteOpen,
   } = useDashboard();
+  const alarm = useOptionalAlarm();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen(!paletteOpen);
+        return;
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (paletteOpen) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setPaletteOpen(false);
+        }
+        return;
+      }
       if (isTypingTarget(e.target)) return;
       if (e.key === "Escape") {
         if (settingsOpen) {
@@ -36,6 +52,24 @@ export function CopHotkeys() {
         }
         setSelectedContact(null);
         setSelectedEventId(null);
+        return;
+      }
+      if (e.key === "/") {
+        e.preventDefault();
+        document.getElementById("global-search")?.focus();
+        return;
+      }
+      const letter = e.key.toLowerCase();
+      if (letter === "m") {
+        alarm?.toggleMute();
+        return;
+      }
+      if (letter === "w") {
+        if (alarm && !alarm.previewActive) alarm.startPreview();
+        return;
+      }
+      if (letter === "s") {
+        if (alarm?.previewActive) alarm.stopPreview();
         return;
       }
       if (e.key === "0") {
@@ -51,7 +85,10 @@ export function CopHotkeys() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [
+    alarm,
+    paletteOpen,
     requestMapFocus,
+    setPaletteOpen,
     setSelectedContact,
     setSelectedEventId,
     settingsOpen,

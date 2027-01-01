@@ -11,7 +11,7 @@ export function AlarmBanner() {
     bannerDetail,
     audioUnlocked,
     stopPreview,
-    dismissLiveAlarm,
+    acknowledgeCurrent,
   } = useAlarm();
 
   if (visualLevel === "none" && !previewActive) return null;
@@ -63,10 +63,10 @@ export function AlarmBanner() {
       ) : (
         <button
           type="button"
-          onClick={dismissLiveAlarm}
+          onClick={acknowledgeCurrent}
           className="shrink-0 rounded border border-current px-3 py-1.5 text-xs font-mono uppercase tracking-[0.12em]"
         >
-          Dismiss
+          Acknowledge
         </button>
       )}
     </div>

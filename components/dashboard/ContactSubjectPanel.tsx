@@ -6,6 +6,7 @@ import { api } from "@/convex/_generated/api";
 import type { FirmsDetection } from "@/convex/lib/firms";
 import type { AdsbContact } from "@/convex/lib/adsb";
 import { FIRMS_NEAR_EVENT_KM, bearingDeg, haversineKm } from "@/lib/spatialJoin";
+import { dossierFocusZoom, dossierKindLabel } from "@/lib/dossier";
 import { useDashboard } from "./DashboardContext";
 import { ContactInspector } from "./ContactInspector";
 
@@ -89,85 +90,54 @@ export function ContactSubjectPanel() {
 
   if (!selectedContact) return null;
 
-  const kindLabel =
-    selectedContact.kind === "firms"
-      ? "FIRMS"
-      : selectedContact.kind === "adsb"
-        ? "ADS-B"
-        : selectedContact.kind === "ais"
-          ? "AIS"
-          : selectedContact.kind === "quake"
-            ? "USGS"
-            : selectedContact.kind === "launch"
-              ? "LAUNCH"
-              : selectedContact.kind === "acled"
-                ? "ACLED"
-              : selectedContact.kind === "webcam"
-                ? "CAM"
-              : "Satellite";
+  const kindLabel = dossierKindLabel(selectedContact.kind);
 
   return (
-    <section
-      className="border-b border-[var(--border)] bg-[#0c1018] px-3 py-2"
-      aria-label="Selected contact"
-    >
-      <div className="flex items-start justify-between gap-2">
+    <section className="gsm-dossier" aria-label="Selected contact dossier">
+      <div className="gsm-dossier-head">
         <div className="min-w-0">
-          <p className="text-[10px] uppercase tracking-[0.16em] font-mono text-[var(--accent)]">
-            Dossier · {kindLabel}
-          </p>
-          <h2 className="text-sm font-semibold text-[var(--text)] truncate">
-            {selectedContact.title}
-          </h2>
-          <p className="text-[11px] text-[var(--text-muted)]">
-            {selectedContact.subtitle}
+          <p className="gsm-dossier-kicker">Dossier · {kindLabel}</p>
+          <h2 className="gsm-dossier-title">{selectedContact.title}</h2>
+          <p className="gsm-dossier-sub">{selectedContact.subtitle}</p>
+          <p className="gsm-dossier-coords">
+            {selectedContact.latitude.toFixed(3)}°,{" "}
+            {selectedContact.longitude.toFixed(3)}°
           </p>
         </div>
-        <div className="flex shrink-0 gap-1">
+        <div className="gsm-dossier-actions">
           <button
             type="button"
-            className="px-1.5 py-0.5 text-[10px] font-mono uppercase rounded border border-[var(--border)] text-[var(--accent)] hover:bg-[var(--bg-hover)]"
             onClick={() =>
               requestMapFocus(
                 selectedContact.latitude,
                 selectedContact.longitude,
-                selectedContact.kind === "firms" ? 8 : 6,
+                dossierFocusZoom(selectedContact.kind),
               )
             }
           >
-            Slew
+            Focus on map
           </button>
-          <button
-            type="button"
-            className="px-1.5 py-0.5 text-[10px] font-mono uppercase rounded border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
-            onClick={() => setSelectedContact(null)}
-          >
+          <button type="button" onClick={() => setSelectedContact(null)}>
             Clear
           </button>
         </div>
       </div>
       {selectedContact.assessment && (
-        <p className="mt-2 text-[11px] leading-snug text-[var(--text)]">
-          {selectedContact.assessment}
-        </p>
+        <p className="gsm-dossier-assessment">{selectedContact.assessment}</p>
       )}
-      <dl className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px]">
+      <dl className="gsm-dossier-grid">
         {selectedContact.details.map((row) => (
           <div key={row.label} className="min-w-0">
-            <dt className="font-mono uppercase tracking-wide text-[9px] text-[var(--text-faint)]">
-              {row.label}
-            </dt>
-            <dd className="text-[var(--text)] truncate">{row.value}</dd>
+            <dt>{row.label}</dt>
+            <dd>{row.value}</dd>
           </div>
         ))}
       </dl>
       {selectedContact.kind === "firms" ? (
         <div className="mt-2">
-          <p className="text-[9px] font-mono uppercase tracking-wide text-[var(--text-faint)]">
-            Loaded news within 25 km
-          </p>
+          <p className="gsm-dossier-section">Loaded news within 25 km</p>
           {nearby.events.filter((e) => e.distanceKm <= 25).length === 0 ? (
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-[12px] text-[var(--text-muted)]">
               No loaded news within 25 km of this pixel.
             </p>
           ) : (
@@ -178,7 +148,7 @@ export function ContactSubjectPanel() {
                   <li key={e.id}>
                     <button
                       type="button"
-                      className="w-full text-left text-[11px] hover:bg-[var(--bg-hover)] py-0.5"
+                      className="w-full text-left text-[12px] hover:bg-[var(--bg-hover)] py-0.5"
                       onClick={() => setSelectedEventId(e.id)}
                     >
                       {e.distanceKm.toFixed(0)} km {e.bearing.toFixed(0)}° ·{" "}
@@ -191,15 +161,13 @@ export function ContactSubjectPanel() {
         </div>
       ) : nearby.events.length > 0 ? (
         <div className="mt-2">
-          <p className="text-[9px] font-mono uppercase tracking-wide text-[var(--text-faint)]">
-            Events within 50 km
-          </p>
+          <p className="gsm-dossier-section">Events within 50 km</p>
           <ul>
             {nearby.events.map((e) => (
               <li key={e.id}>
                 <button
                   type="button"
-                  className="w-full text-left text-[11px] hover:bg-[var(--bg-hover)] py-0.5"
+                  className="w-full text-left text-[12px] hover:bg-[var(--bg-hover)] py-0.5"
                   onClick={() => setSelectedEventId(e.id)}
                 >
                   {e.distanceKm.toFixed(0)} km {e.bearing.toFixed(0)}° ·{" "}
@@ -211,18 +179,16 @@ export function ContactSubjectPanel() {
         </div>
       ) : null}
       {nearby.fires.length > 0 && (
-        <p className="mt-1 text-[10px] font-mono text-[#f97316]">
+        <p className="mt-1 text-[11px] font-mono text-[#f97316]">
           FIRMS nearby: {nearby.fires.map((f) => `${f.distanceKm.toFixed(0)}km FRP ${f.frp.toFixed(0)}`).join(" · ")}
         </p>
       )}
       {nearby.tracks.length > 0 && (
-        <p className="mt-1 text-[10px] font-mono text-[#fbbf24]">
+        <p className="mt-1 text-[11px] font-mono text-[#fbbf24]">
           ADS-B nearby: {nearby.tracks.map((t) => `${t.callsign} ${t.distanceKm.toFixed(0)}km`).join(" · ")}
         </p>
       )}
-      <p className="mt-1.5 text-[10px] leading-snug text-[var(--text-faint)]">
-        {selectedContact.provenance}
-      </p>
+      <p className="gsm-dossier-prov">{selectedContact.provenance}</p>
       <ContactInspector />
     </section>
   );

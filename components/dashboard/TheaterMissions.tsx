@@ -15,7 +15,8 @@ export function TheaterMissions() {
         Missions
       </span>
       <span className="text-[var(--text-faint)] hidden xl:inline mr-1 shrink-0">
-        1–{THEATER_MISSIONS.length} jump · 0 world · Esc clear
+        1–{THEATER_MISSIONS.length} jump · 0 world · Ctrl+K commands · M mute · W
+        watch · S stand down · Esc clear
       </span>
       {THEATER_MISSIONS.map((m, i) => (
         <button

@@ -57,6 +57,8 @@ export type DashboardContextValue = {
   setDetailOpen: (open: boolean) => void;
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
+  paletteOpen: boolean;
+  setPaletteOpen: (open: boolean) => void;
   contactTrack: {
     contactId: string;
     points: Array<{ t: number; latitude: number; longitude: number }>;
@@ -129,6 +131,7 @@ export function DashboardProvider({
   );
   const [detailOpen, setDetailOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [contactTrack, setContactTrack] = useState<{
     contactId: string;
     points: Array<{ t: number; latitude: number; longitude: number }>;
@@ -198,6 +201,8 @@ export function DashboardProvider({
       setDetailOpen,
       settingsOpen,
       setSettingsOpen,
+      paletteOpen,
+      setPaletteOpen,
       contactTrack,
       setContactTrack,
       analysisPlace,
@@ -217,6 +222,7 @@ export function DashboardProvider({
       preferredView,
       detailOpen,
       settingsOpen,
+      paletteOpen,
       contactTrack,
       analysisPlace,
       shadowOverlay,

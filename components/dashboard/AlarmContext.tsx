@@ -20,6 +20,14 @@ import {
   saveAlertPrefs,
 } from "@/lib/alertPrefs";
 import {
+  acknowledgeAlert,
+  acknowledgeAllAlerts,
+  enqueueAlert,
+  newestUnacked,
+  type AlertQueueItem,
+  type AlertQueueSource,
+} from "@/lib/alertQueue";
+import {
   buildPreviewOverlay,
   previewStepAt,
   type PreviewLevel,
@@ -30,9 +38,12 @@ import { useDashboard } from "./DashboardContext";
 export type AlarmLevel = "none" | PreviewLevel;
 
 export type LiveAlarm = {
+  id?: string;
   level: Exclude<AlarmLevel, "none">;
   title: string;
   detail: string;
+  latitude?: number;
+  longitude?: number;
 };
 
 type AlarmContextValue = {
@@ -45,13 +56,20 @@ type AlarmContextValue = {
   visualLevel: AlarmLevel;
   bannerTitle: string;
   bannerDetail: string;
+  alertQueue: AlertQueueItem[];
+  queueOpen: boolean;
+  setQueueOpen: (open: boolean) => void;
   enableAudio: () => Promise<void>;
   setMuted: (muted: boolean) => void;
+  toggleMute: () => void;
   setVolume: (volume: number) => void;
   startPreview: () => void;
   stopPreview: () => void;
   raiseLiveAlarm: (alarm: LiveAlarm) => void;
   dismissLiveAlarm: () => void;
+  acknowledgeAlert: (id: string) => void;
+  acknowledgeCurrent: () => void;
+  acknowledgeAll: () => void;
 };
 
 const AlarmContext = createContext<AlarmContextValue | null>(null);
@@ -68,8 +86,16 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
   const [previewElapsedMs, setPreviewElapsedMs] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [liveAlarm, setLiveAlarm] = useState<LiveAlarm | null>(null);
+  const [alertQueue, setAlertQueue] = useState<AlertQueueItem[]>([]);
+  const [queueOpen, setQueueOpen] = useState(true);
   const lastPreviewStep = useRef<string | null>(null);
+  const previewSession = useRef(0);
   const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const liveAlarmRef = useRef<LiveAlarm | null>(null);
+
+  useEffect(() => {
+    liveAlarmRef.current = liveAlarm;
+  }, [liveAlarm]);
 
   useEffect(() => {
     const prefs = loadAlertPrefs(window.localStorage);
@@ -120,6 +146,14 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
     [persist, volume],
   );
 
+  const toggleMute = useCallback(() => {
+    setMutedState((prev) => {
+      const next = !prev;
+      persist(next, volume);
+      return next;
+    });
+  }, [persist, volume]);
+
   const setVolume = useCallback(
     (next: number) => {
       const volumeNext = clampVolume(next);
@@ -127,6 +161,18 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
       persist(muted, volumeNext);
     },
     [muted, persist],
+  );
+
+  const pushQueue = useCallback(
+    (
+      item: Omit<AlertQueueItem, "acknowledged"> & {
+        source: AlertQueueSource;
+      },
+    ) => {
+      setAlertQueue((prev) => enqueueAlert(prev, item));
+      setQueueOpen(true);
+    },
+    [],
   );
 
   const stopPreview = useCallback(() => {
@@ -137,6 +183,7 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
 
   const startPreview = useCallback(() => {
     lastPreviewStep.current = null;
+    previewSession.current += 1;
     setPreviewElapsedMs(0);
     setPreviewActive(true);
     setNow(Date.now());
@@ -156,10 +203,59 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const acknowledgeAlertById = useCallback((id: string) => {
+    setAlertQueue((prev) => acknowledgeAlert(prev, id));
+    if (liveAlarmRef.current?.id === id) {
+      setLiveAlarm(null);
+      if (liveTimer.current) {
+        clearTimeout(liveTimer.current);
+        liveTimer.current = null;
+      }
+    }
+  }, []);
+
+  const acknowledgeCurrent = useCallback(() => {
+    const current = liveAlarmRef.current;
+    if (current?.id) {
+      setAlertQueue((prev) => acknowledgeAlert(prev, current.id!));
+    } else {
+      setAlertQueue((prev) => {
+        const newest = newestUnacked(prev);
+        return newest ? acknowledgeAlert(prev, newest.id) : prev;
+      });
+    }
+    setLiveAlarm(null);
+    if (liveTimer.current) {
+      clearTimeout(liveTimer.current);
+      liveTimer.current = null;
+    }
+  }, []);
+
+  const acknowledgeAll = useCallback(() => {
+    setAlertQueue((prev) => acknowledgeAllAlerts(prev));
+    setLiveAlarm(null);
+    if (liveTimer.current) {
+      clearTimeout(liveTimer.current);
+      liveTimer.current = null;
+    }
+  }, []);
+
   const raiseLiveAlarm = useCallback(
     (alarm: LiveAlarm) => {
       if (previewActive) return;
-      setLiveAlarm(alarm);
+      const id = alarm.id ?? `live:${alarm.title}:${Date.now()}`;
+      const next = { ...alarm, id };
+      setLiveAlarm(next);
+      pushQueue({
+        id,
+        source: "live",
+        level: alarm.level,
+        title: alarm.title,
+        detail: alarm.detail,
+        at: Date.now(),
+        latitude: alarm.latitude,
+        longitude: alarm.longitude,
+      });
       play(
         alarm.level === "launch"
           ? "launch"
@@ -173,7 +269,7 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
         liveTimer.current = null;
       }, LIVE_HOLD_MS);
     },
-    [play, previewActive],
+    [play, previewActive, pushQueue],
   );
 
   useEffect(() => {
@@ -194,7 +290,17 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
     lastPreviewStep.current = step.id;
     play(step.sound);
     requestMapFocus(step.focus.latitude, step.focus.longitude, step.focus.zoom);
-  }, [previewActive, previewElapsedMs, play, requestMapFocus]);
+    pushQueue({
+      id: `watch:${previewSession.current}:${step.id}`,
+      source: "watch",
+      level: step.level,
+      title: step.title,
+      detail: step.detail,
+      at: Date.now(),
+      latitude: step.focus.latitude,
+      longitude: step.focus.longitude,
+    });
+  }, [previewActive, previewElapsedMs, play, requestMapFocus, pushQueue]);
 
   useEffect(() => {
     return () => {
@@ -229,13 +335,20 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
       visualLevel,
       bannerTitle,
       bannerDetail,
+      alertQueue,
+      queueOpen,
+      setQueueOpen,
       enableAudio,
       setMuted,
+      toggleMute,
       setVolume,
       startPreview,
       stopPreview,
       raiseLiveAlarm,
       dismissLiveAlarm,
+      acknowledgeAlert: acknowledgeAlertById,
+      acknowledgeCurrent,
+      acknowledgeAll,
     }),
     [
       audioUnlocked,
@@ -247,13 +360,19 @@ export function AlarmProvider({ children }: { children: ReactNode }) {
       visualLevel,
       bannerTitle,
       bannerDetail,
+      alertQueue,
+      queueOpen,
       enableAudio,
       setMuted,
+      toggleMute,
       setVolume,
       startPreview,
       stopPreview,
       raiseLiveAlarm,
       dismissLiveAlarm,
+      acknowledgeAlertById,
+      acknowledgeCurrent,
+      acknowledgeAll,
     ],
   );
 

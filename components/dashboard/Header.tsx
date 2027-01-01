@@ -12,7 +12,7 @@ import { FeatureErrorBoundary } from "./FeatureErrorBoundary";
 import { trackProductEvent } from "@/lib/analytics";
 
 export function Header() {
-  const { filters, setFilters, setSettingsOpen } = useDashboard();
+  const { filters, setFilters, setSettingsOpen, setPaletteOpen } = useDashboard();
   const freshness = useQuery(api.ingestion.freshness);
   const requestRefresh = useMutation(api.ingestion.requestRefresh);
   const requestLayerRefresh = useMutation(api.layers.requestRefresh);
@@ -139,6 +139,14 @@ export function Header() {
           >
             Bookmarks
           </Link>
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="px-2 py-1 rounded text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-hover)]"
+            title="Command palette (Ctrl+K)"
+          >
+            Commands
+          </button>
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}

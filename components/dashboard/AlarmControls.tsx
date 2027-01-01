@@ -43,6 +43,7 @@ export function AlarmControls() {
           className="rounded border border-[var(--border)] px-2 py-1 text-[var(--text-muted)] hover:text-[var(--text)]"
         >
           {muted ? "Unmute" : "Mute"}
+          <span className="ml-1 text-[9px] text-[var(--text-faint)]">M</span>
         </button>
         <label className="flex items-center gap-1 text-[var(--text-muted)]">
           <span className="sr-only">Alarm volume</span>
@@ -77,6 +78,9 @@ export function AlarmControls() {
           }`}
         >
           {previewActive ? "Stand down" : "Launch watch"}
+          <span className="ml-1 text-[9px] opacity-70">
+            {previewActive ? "S" : "W"}
+          </span>
         </button>
       </div>
     </>
