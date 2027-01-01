@@ -200,11 +200,11 @@ function DashboardInner() {
             : undefined
         }
       />
-      <div className="flex items-center">
+      <div className="gsm-mission-bar">
         <div className="flex-1 min-w-0">
           <TheaterMissions />
         </div>
-        <div className="shrink-0 pr-2 py-1 border-b border-[var(--border)] bg-[#070b10] text-[10px] font-mono">
+        <div className="shrink-0 pr-2 py-1 text-[10px] font-mono">
           <CopShare
             enabledLayers={
               (
@@ -223,7 +223,7 @@ function DashboardInner() {
         </div>
       </div>
       {overlays.newsWire && <NewsTicker />}
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
         <FeatureErrorBoundary
           name="COP map"
           fallback={
@@ -245,15 +245,15 @@ function DashboardInner() {
           showWebcams={overlays.webcams}
         />
         </FeatureErrorBoundary>
-        <div className="w-full lg:w-[min(36vw,460px)] xl:w-[480px] shrink-0 flex flex-col min-h-0 border-l border-[var(--border)]">
-          <div className="shrink-0 max-h-[28vh] overflow-y-auto gsm-scroll">
+        <div className="gsm-right-rail">
+          <div className="shrink-0 max-h-[22vh] overflow-y-auto gsm-scroll border-b border-[var(--border)]">
             <FeatureErrorBoundary name="Contact inspector">
             <ContactSubjectPanel />
             </FeatureErrorBoundary>
           </div>
           <SatelliteLinkStatus />
           <div
-            className="flex shrink-0 border-b border-[var(--border)] bg-[var(--bg-elevated)] text-xs font-mono uppercase tracking-[0.1em]"
+            className="gsm-rail-tabs"
             role="tablist"
             aria-label="Right rail feeds"
           >
@@ -262,10 +262,8 @@ function DashboardInner() {
               role="tab"
               aria-selected={rightTab === "sitrep"}
               onClick={() => setRightTab("sitrep")}
-              className={`flex-1 px-2 py-1.5 ${
-                rightTab === "sitrep"
-                  ? "text-[var(--accent)] border-b-2 border-[var(--accent)]"
-                  : "text-[var(--text-faint)] hover:text-[var(--text)]"
+              className={`gsm-rail-tab ${
+                rightTab === "sitrep" ? "is-active" : ""
               }`}
             >
               Sitrep
@@ -275,23 +273,19 @@ function DashboardInner() {
               role="tab"
               aria-selected={rightTab === "threat"}
               onClick={() => setRightTab("threat")}
-              className={`flex-1 px-2 py-1.5 ${
-                rightTab === "threat"
-                  ? "text-[var(--accent)] border-b-2 border-[var(--accent)]"
-                  : "text-[var(--text-faint)] hover:text-[var(--text)]"
+              className={`gsm-rail-tab ${
+                rightTab === "threat" ? "is-active" : ""
               }`}
             >
-              Threat
+              Threats
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={rightTab === "xosint"}
               onClick={() => setRightTab("xosint")}
-              className={`flex-1 px-2 py-1.5 ${
-                rightTab === "xosint"
-                  ? "text-[var(--critical)] border-b-2 border-[var(--critical)] bg-[var(--critical-wash)]"
-                  : "text-[var(--text-faint)] hover:text-[var(--text)]"
+              className={`gsm-rail-tab ${
+                rightTab === "xosint" ? "is-active is-osint" : ""
               }`}
             >
               X OSINT
@@ -301,13 +295,15 @@ function DashboardInner() {
             id="cop-right-scroll"
             className="flex-1 min-h-0 overflow-y-auto gsm-scroll overscroll-contain"
           >
-            <FeatureErrorBoundary name="Theater watch">
-            <AorWatchStack />
-            </FeatureErrorBoundary>
             {rightTab === "sitrep" ? (
-              <FeatureErrorBoundary name="Situation brief">
-              <SituationBrief />
-              </FeatureErrorBoundary>
+              <>
+                <FeatureErrorBoundary name="Theater watch">
+                <AorWatchStack />
+                </FeatureErrorBoundary>
+                <FeatureErrorBoundary name="Situation brief">
+                <SituationBrief />
+                </FeatureErrorBoundary>
+              </>
             ) : rightTab === "threat" ? (
               <FeatureErrorBoundary name="Intelligence feed">
               <IntelligenceFeed />

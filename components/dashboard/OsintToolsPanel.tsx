@@ -46,7 +46,7 @@ export function OsintToolsPanel() {
     };
   }, [analysisPlace, selectedContact]);
 
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [date, setDate] = useState(() => {
     const p = todayUtcParts();
     return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
@@ -147,11 +147,16 @@ export function OsintToolsPanel() {
           type="button"
           className="text-[10px] font-mono uppercase text-[var(--text-muted)] hover:underline"
           onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
         >
           {open ? "Hide" : "Show"}
         </button>
       </div>
-      {open ? (
+      {!open ? (
+        <p className="mt-0.5 text-[10px] text-[var(--text-faint)]">
+          Sun / shadow and Wayback imagery. Click the map to set a place.
+        </p>
+      ) : (
         <div className="mt-1.5 space-y-2">
           <div className="flex flex-wrap gap-1">
             <button
@@ -321,7 +326,7 @@ export function OsintToolsPanel() {
             ) : null}
           </div>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

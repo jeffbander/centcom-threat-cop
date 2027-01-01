@@ -49,8 +49,8 @@ export function MiddleEastWatch() {
 /** AOR boards for the right-rail scroll and Settings dropdown. */
 export function AorWatchStack({ showGuide = false }: { showGuide?: boolean }) {
   return (
-    <div className="flex flex-col bg-[#070b10]" aria-label="Theater AOR watch">
-      <p className="px-2 py-1.5 border-b border-[var(--border)] text-[9px] uppercase tracking-[0.14em] font-mono text-[var(--text-faint)]">
+    <div className="flex flex-col bg-[#070b10] border-b border-[var(--border)]" aria-label="Theater AOR watch">
+      <p className="px-3 py-1.5 border-b border-[var(--border)] text-[10px] uppercase tracking-[0.14em] font-mono text-[var(--accent)]">
         AOR watch
       </p>
       {showGuide ? <AorGuide compact /> : null}

@@ -216,6 +216,8 @@ export function EventMap({
   );
   const [showList, setShowList] = useState(false);
   const [mapSurface, setMapSurface] = useState<"map" | "globe">("map");
+  const [tracksDockOpen, setTracksDockOpen] = useState(true);
+  const [watchDockOpen, setWatchDockOpen] = useState(true);
   const [satNow, setSatNow] = useState(() => Date.now());
   const [snapNow, setSnapNow] = useState(() => Date.now());
   const [timelineLive, setTimelineLive] = useState(true);
@@ -233,6 +235,13 @@ export function EventMap({
   useEffect(() => {
     const id = setInterval(() => setSnapNow(Date.now()), 15_000);
     return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.innerWidth < 1100) {
+      setTracksDockOpen(false);
+      setWatchDockOpen(false);
+    }
   }, []);
   useEffect(() => {
     return () => {
@@ -864,11 +873,11 @@ export function EventMap({
 
   return (
     <section
-      className="flex-1 min-h-[320px] flex flex-col border-r border-[var(--border)] bg-[var(--bg)]"
+      className="flex-none lg:flex-1 min-h-[320px] flex flex-col overflow-visible lg:overflow-hidden border-r border-[var(--border)] bg-[var(--bg)]"
       aria-label="Event map"
     >
       <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[var(--border)] text-xs text-[var(--text-muted)] overflow-hidden">
-        <span className="font-mono uppercase tracking-[0.14em] text-[var(--accent)]">
+        <span className="font-mono uppercase tracking-[0.14em] text-[var(--accent)] whitespace-nowrap shrink-0">
           COP · common operating picture
         </span>
         <div className="flex items-center gap-2 flex-nowrap overflow-x-auto min-w-0 justify-end">
@@ -947,6 +956,45 @@ export function EventMap({
         </div>
       </div>
 
+      <div className="gsm-map-stage">
+        {(showAdsb || Boolean(previewOverlay?.tracks.length) || nearbyItems.length > 0) && (
+          <div
+            className={`gsm-map-dock gsm-map-dock-left${
+              tracksDockOpen ? "" : " is-collapsed"
+            }`}
+          >
+            <button
+              type="button"
+              className="gsm-map-dock-toggle"
+              onClick={() => setTracksDockOpen((v) => !v)}
+              aria-expanded={tracksDockOpen}
+            >
+              {tracksDockOpen ? "Hide tracks" : "Tracks"}
+            </button>
+            {tracksDockOpen ? (
+              <>
+                {(showAdsb || Boolean(previewOverlay?.tracks.length)) && (
+                  <TrackBoard
+                    contacts={mapAdsb}
+                    selectedId={
+                      selectedContact?.kind === "adsb" ? selectedContact.id : null
+                    }
+                    provenance={
+                      adsbSnap?.provenance ??
+                      "adsb.lol military ADS-B (ODbL) · public transponders"
+                    }
+                    onSelect={setSelectedContact}
+                  />
+                )}
+                <NearbyRoster
+                  items={nearbyItems}
+                  selectedId={selectedContact?.id ?? null}
+                  onSelect={setSelectedContact}
+                />
+              </>
+            ) : null}
+          </div>
+        )}
       <div
         className={`relative flex-1 min-h-0 gsm-map-shell${
           previewOverlay
@@ -961,72 +1009,6 @@ export function EventMap({
         <span className="gsm-map-north" aria-hidden>
           N
         </span>
-        <FeatureErrorBoundary name="Watch boxes">
-        <WatchBoxPanel
-          drawing={drawingWatchBox}
-          boxes={boxes}
-          alerts={panelAlerts}
-          storageNote={
-            watchBoxQuery.unavailable
-              ? "Saved on this browser until Convex watch-box functions are deployed."
-              : undefined
-          }
-          onToggleDraw={() => {
-            setMapSurface("map");
-            setDrawingWatchBox((v) => !v);
-          }}
-          onToggleEnabled={(id, enabled) => {
-            if (watchBoxQuery.unavailable || id.startsWith("local:")) {
-              persistLocalBoxes(setLocalWatchBoxEnabled(localBoxes, id, enabled));
-              return;
-            }
-            void setWatchEnabled({
-              watchBoxId: id as Id<"watchBoxes">,
-              enabled,
-            }).catch(() => {
-              persistLocalBoxes(setLocalWatchBoxEnabled(localBoxes, id, enabled));
-            });
-          }}
-          onRemove={(id) => {
-            if (watchBoxQuery.unavailable || id.startsWith("local:")) {
-              persistLocalBoxes(removeLocalWatchBox(localBoxes, id));
-              return;
-            }
-            void removeWatchBox({
-              watchBoxId: id as Id<"watchBoxes">,
-            }).catch(() => {
-              persistLocalBoxes(removeLocalWatchBox(localBoxes, id));
-            });
-          }}
-          onFocusAlert={(alert) => {
-            requestMapFocus(alert.hit.latitude, alert.hit.longitude, 6);
-          }}
-          onDismissAlert={(id) => {
-            setWatchAlerts((prev) => prev.filter((a) => a.id !== id));
-          }}
-        />
-        </FeatureErrorBoundary>
-        {(showAdsb || Boolean(previewOverlay?.tracks.length)) && (
-          <TrackBoard
-            contacts={mapAdsb}
-            selectedId={
-              selectedContact?.kind === "adsb" ? selectedContact.id : null
-            }
-            provenance={
-              adsbSnap?.provenance ??
-              "adsb.lol military ADS-B (ODbL) · public transponders"
-            }
-            onSelect={setSelectedContact}
-          />
-        )}
-        <NearbyRoster
-          items={nearbyItems}
-          selectedId={selectedContact?.id ?? null}
-          onSelect={setSelectedContact}
-        />
-        <FeatureErrorBoundary name="OSINT tools">
-        <OsintToolsPanel />
-        </FeatureErrorBoundary>
         {showWebcams && webcamError ? (
           <div className="gsm-cam-status text-[10px] text-[var(--critical)]">
             {webcamError}
@@ -1185,6 +1167,65 @@ export function EventMap({
           </div>
         )}
       </div>
+        <div
+          className={`gsm-map-dock gsm-map-dock-right${
+            watchDockOpen ? "" : " is-collapsed"
+          }`}
+        >
+          <FeatureErrorBoundary name="Watch boxes">
+          <WatchBoxPanel
+            drawing={drawingWatchBox}
+            boxes={boxes}
+            alerts={panelAlerts}
+            collapsed={!watchDockOpen}
+            onToggleCollapsed={() => setWatchDockOpen((v) => !v)}
+            storageNote={
+              watchBoxQuery.unavailable
+                ? "Saved on this browser until Convex watch-box functions are deployed."
+                : undefined
+            }
+            onToggleDraw={() => {
+              setMapSurface("map");
+              setWatchDockOpen(true);
+              setDrawingWatchBox((v) => !v);
+            }}
+            onToggleEnabled={(id, enabled) => {
+              if (watchBoxQuery.unavailable || id.startsWith("local:")) {
+                persistLocalBoxes(setLocalWatchBoxEnabled(localBoxes, id, enabled));
+                return;
+              }
+              void setWatchEnabled({
+                watchBoxId: id as Id<"watchBoxes">,
+                enabled,
+              }).catch(() => {
+                persistLocalBoxes(setLocalWatchBoxEnabled(localBoxes, id, enabled));
+              });
+            }}
+            onRemove={(id) => {
+              if (watchBoxQuery.unavailable || id.startsWith("local:")) {
+                persistLocalBoxes(removeLocalWatchBox(localBoxes, id));
+                return;
+              }
+              void removeWatchBox({
+                watchBoxId: id as Id<"watchBoxes">,
+              }).catch(() => {
+                persistLocalBoxes(removeLocalWatchBox(localBoxes, id));
+              });
+            }}
+            onFocusAlert={(alert) => {
+              requestMapFocus(alert.hit.latitude, alert.hit.longitude, 6);
+            }}
+            onDismissAlert={(id) => {
+              setWatchAlerts((prev) => prev.filter((a) => a.id !== id));
+            }}
+          />
+          </FeatureErrorBoundary>
+        </div>
+      </div>
+
+      <FeatureErrorBoundary name="OSINT tools">
+      <OsintToolsPanel />
+      </FeatureErrorBoundary>
 
       {showList && (
         <AccessibleEventList events={rows} loading={events === undefined} compact />

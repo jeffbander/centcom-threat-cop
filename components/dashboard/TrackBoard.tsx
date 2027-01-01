@@ -22,7 +22,7 @@ export function TrackBoard({
 
   if (mil.length === 0) {
     return (
-      <aside className="gsm-track-board hidden md:block" aria-label="Air tracks">
+      <aside className="gsm-track-board" aria-label="Air tracks">
         <p className="gsm-track-board-head">AIR TRACKS · MIL</p>
         <p className="text-[10px] text-[var(--text-faint)] px-2 py-1.5">
           Waiting for ADS-B snapshot…
@@ -32,7 +32,7 @@ export function TrackBoard({
   }
 
   return (
-    <aside className="gsm-track-board hidden md:block" aria-label="Military air tracks">
+    <aside className="gsm-track-board" aria-label="Military air tracks">
       <p className="gsm-track-board-head">
         AIR TRACKS · MIL {mil.length}
         {contacts.length > mil.length ? ` / ${contacts.length}` : ""}

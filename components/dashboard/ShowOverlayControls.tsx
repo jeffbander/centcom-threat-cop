@@ -1,6 +1,11 @@
 "use client";
 
 import type { LayerSourceState } from "@/convex/lib/layerState";
+import {
+  LAYER_GROUPS,
+  LAYER_LABELS,
+  type LayerToggleKey,
+} from "@/lib/copLayout";
 
 export type OverlayToggles = {
   forces: boolean;
@@ -54,6 +59,28 @@ function SourceChip({
   );
 }
 
+function chipFor(
+  key: LayerToggleKey,
+  chips: {
+    firmsChip?: LayerChip;
+    satChip?: LayerChip;
+    adsbChip?: LayerChip;
+    quakeChip?: LayerChip;
+    aisChip?: LayerChip;
+    launchChip?: LayerChip;
+    acledChip?: LayerChip;
+  },
+) {
+  if (key === "firms") return <SourceChip label="FIRMS" chip={chips.firmsChip} />;
+  if (key === "satellites") return <SourceChip label="Sats" chip={chips.satChip} />;
+  if (key === "adsb") return <SourceChip label="ADS-B" chip={chips.adsbChip} />;
+  if (key === "ais") return <SourceChip label="AIS" chip={chips.aisChip} />;
+  if (key === "quakes") return <SourceChip label="USGS" chip={chips.quakeChip} />;
+  if (key === "launches") return <SourceChip label="LL2" chip={chips.launchChip} />;
+  if (key === "acled") return <SourceChip label="ACLED" chip={chips.acledChip} />;
+  return null;
+}
+
 export function ShowOverlayControls({
   value,
   onChange,
@@ -75,69 +102,50 @@ export function ShowOverlayControls({
   launchChip?: LayerChip;
   acledChip?: LayerChip;
 }) {
-  const items: Array<{ key: keyof OverlayToggles; label: string }> = [
-    { key: "firms", label: "FIRMS fires" },
-    { key: "satellites", label: "SGP4 sats" },
-    { key: "adsb", label: "ADS-B MIL" },
-    { key: "ais", label: "AIS vessels" },
-    { key: "webcams", label: "Public cams" },
-    { key: "quakes", label: "USGS quakes" },
-    { key: "launches", label: "Launches" },
-    { key: "acled", label: "ACLED" },
-    { key: "milHud", label: "Military HUD" },
-    { key: "aois", label: "Theater AOIs" },
-    { key: "newsWire", label: "OSINT wire" },
-    { key: "xOsint", label: "X accounts" },
-    { key: "osintInfra", label: "OSINT infra" },
-  ];
+  const chips = {
+    firmsChip,
+    satChip,
+    adsbChip,
+    quakeChip,
+    aisChip,
+    launchChip,
+    acledChip,
+  };
 
   return (
     <div
-      className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2 py-1 border-b border-[var(--border)] bg-[#0a1018] text-[11px]"
+      className="gsm-layer-bar"
       role="group"
       aria-label="Military overlay layers"
     >
-      <span className="font-mono uppercase tracking-[0.14em] text-[var(--demo)] text-[9px]">
-        Layers
-      </span>
-      {items.map((item) => (
-        <label
-          key={item.key}
-          className="inline-flex items-center gap-1.5 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text)]"
+      <span className="gsm-layer-bar-title">Layers</span>
+      {LAYER_GROUPS.map((group) => (
+        <div
+          key={group.id}
+          className="gsm-layer-group"
+          role="group"
+          aria-label={`${group.label} layers`}
         >
-          <input
-            type="checkbox"
-            checked={value[item.key]}
-            onChange={(e) =>
-              onChange({ ...value, [item.key]: e.target.checked })
-            }
-            className="accent-[var(--accent-dim)]"
-          />
-          {item.label}
-          {item.key === "firms" ? (
-            <SourceChip label="FIRMS" chip={firmsChip} />
-          ) : null}
-          {item.key === "satellites" ? (
-            <SourceChip label="Sats" chip={satChip} />
-          ) : null}
-          {item.key === "adsb" ? (
-            <SourceChip label="ADS-B" chip={adsbChip} />
-          ) : null}
-          {item.key === "ais" ? <SourceChip label="AIS" chip={aisChip} /> : null}
-          {item.key === "quakes" ? (
-            <SourceChip label="USGS" chip={quakeChip} />
-          ) : null}
-          {item.key === "launches" ? (
-            <SourceChip label="LL2" chip={launchChip} />
-          ) : null}
-          {item.key === "acled" ? (
-            <SourceChip label="ACLED" chip={acledChip} />
-          ) : null}
-        </label>
+          <span className="gsm-layer-group-label">{group.label}</span>
+          {group.keys.map((key) => (
+            <label
+              key={key}
+              className="gsm-layer-chip"
+            >
+              <input
+                type="checkbox"
+                checked={value[key]}
+                onChange={(e) =>
+                  onChange({ ...value, [key]: e.target.checked })
+                }
+                className="accent-[var(--accent-dim)]"
+              />
+              {LAYER_LABELS[key]}
+              {chipFor(key, chips)}
+            </label>
+          ))}
+        </div>
       ))}
-      <span className="text-[var(--text-faint)] ml-auto max-w-lg text-right text-[10px] font-mono">
-        FIRMS · SGP4 · ADS-B mil · AIS · public cams · USGS · launches
-      </span>
     </div>
   );
 }
